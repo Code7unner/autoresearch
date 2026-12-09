@@ -91,24 +91,24 @@ def _local_greeting():
     return '夜深了，想搜点什么？🌙'
 
 def _upgrade_lines(result):
-    """Only for users coming from 1.5: what was kept, what changed, what is left to do."""
+    """Only for users coming from 1.x: what was kept, what changed, what is left to do."""
     migration = result.get('migration')
     if not migration:
         return []
-    lines = ['**这次是从旧版本（1.5）升级上来的：**', '',
-             '- 你的密钥和设置都保留了。',
-             '- RSS 订阅和 Exa 全网搜索不再单独提供，搜资料、读网页统一用"网页"。',
-             '- 推特、小红书这类要登录的平台，现在用 autoresearch 自己的专用浏览器；第一次用时会先尝试复用你 Chrome 里的登录。',
-             '- 你以前另外装的命令行工具（比如 twitter-cli、bili）原样保留，没有删。']
+    lines = ['**Upgraded from autoresearch 1.x:**', '',
+             '- Your keys and settings were kept.',
+             '- RSS, Douyin, Weibo and WeChat are gone; Exa search is now `autoresearch web search`.',
+             '- Sites that need a login (X, XiaoHongShu, ...) now use the autoresearch browser; the first use tries to reuse your Chrome login.',
+             '- Command-line tools you installed yourself (twitter-cli, bili, ...) were left in place.']
     suggested = [_DISPLAY_NAMES.get(n, n) for n in migration.get('suggested_channels') or []]
     if suggested:
-        lines.append('- 你以前用过' + '、'.join(suggested) + '，想继续用直接跟我说"加上 XX"。')
+        lines.append('- You used ' + ', '.join(suggested) + ' before; say "add <channel>" to keep using them.')
     old = result.get('old_copies') or {}
     if old.get('removed'):
-        lines.append('- 旧版程序已经删掉，以后不会和新版冲突。')
+        lines.append('- The old 1.x program was removed so it cannot shadow the new one.')
     for item in old.get('failed') or []:
         from .legacy import manual_command
-        lines.append(f"- 旧版程序没删成，请运行：`{manual_command(item)}`")
+        lines.append(f"- The old 1.x program could not be removed; run `{manual_command(item)}`")
     return lines + ['']
 
 

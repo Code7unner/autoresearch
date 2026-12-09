@@ -371,17 +371,18 @@ def test_migration_suggests_channels_from_the_old_config(env):
     (state.root() / "config.yaml").write_text("twitter_auth_token: t\nxueqiu_cookie: c\n")
     result = manage.migrate()
     assert result["suggested_channels"] == ["twitter", "xueqiu"]
-    assert result["retired_channels"] == ["rss", "exa_search"]
+    assert result["retired_channels"] == ["rss", "exa_search", "douyin", "weibo", "wechat"]
+    assert state.load()["migrated_from"] == "1.x"
     assert state.load()["migration"] == result
 
 
-def test_upgrade_report_explains_the_move_from_1_5():
+def test_upgrade_report_explains_the_move_from_1_x():
     from autoresearch.runtime import onboarding
     assert onboarding._upgrade_lines({"migration": None}) == []
     text = "\n".join(onboarding._upgrade_lines({
         "migration": {"suggested_channels": ["twitter"]},
         "old_copies": {"removed": [], "failed": [{"kind": "pipx", "path": "/x"}]}}))
-    assert "1.5" in text and "X / Twitter" in text and "pipx uninstall autoresearch" in text
+    assert "1.x" in text and "X / Twitter" in text and "pipx uninstall autoresearch" in text
 
 
 def _old_venv(root):
@@ -908,3 +909,29 @@ def test_update_reports_failed_new_copy_before_removing_old_install(
     assert "installed" in report["error"]["message"]
     assert "setup" in report["error"]["hint"] or "sync-only" in report["error"]["hint"]
     assert not any("uninstall" in cmd for cmd in calls), "keep the old copy until new setup succeeds"
+
+
+def test_migration_reads_a_1x_autoresearch_config(env):
+    """A real 1.x config (keys v2 no longer uses included) loads and migrates."""
+    from autoresearch.config import Config
+
+    state.root().mkdir(parents=True, exist_ok=True)
+    (state.root() / "config.yaml").write_text(
+        "exa_api_key: k\ngroq_api_key: g\ngithub_token: t\nbilibili_sessdata: s\n"
+        "bilibili_proxy: http://p\nyoutube_cookies_from: chrome\ntwitter_auth_token: a\n"
+        "twitter_ct0: c\nproxy: http://proxy:1\n")
+    assert Config(read_only=True).get("github_token") == "t"
+    result = manage.migrate()
+    assert "twitter" in result["suggested_channels"]
+    assert "douyin" in result["retired_channels"]
+
+
+def test_refreshed_skill_copy_drops_1x_reference_pages(env, tmp_path):
+    target = tmp_path / "skills" / "autoresearch"
+    (target / "references").mkdir(parents=True)
+    for name in ("social.md", "web.md", "mine.md"):
+        (target / "references" / name).write_text("old")
+    manage._write_copy(target, "---\nname: autoresearch\n---\n")
+    left = {p.name for p in (target / "references").iterdir()}
+    assert "social.md" not in left and "web.md" not in left
+    assert "mine.md" in left  # files we never shipped stay

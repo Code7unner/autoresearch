@@ -483,6 +483,10 @@ def _write_real_copy(text: str) -> Path:
     return real
 
 
+#: Reference pages shipped by 1.x skills; refreshed copies must not keep them.
+_RETIRED_SKILL_REFERENCES = ("career.md", "dev.md", "search.md", "social.md", "video.md", "web.md")
+
+
 def _write_copy(target: Path, text: str) -> None:
     from importlib.resources import files
 
@@ -494,6 +498,10 @@ def _write_copy(target: Path, text: str) -> None:
     references = target / "references"
     ensure_no_symlink_path(references, "skill references")
     references.mkdir(exist_ok=True)
+    for name in _RETIRED_SKILL_REFERENCES:
+        old = references / name
+        if old.is_file() and not old.is_symlink():
+            old.unlink()  # 1.x reference pages document channels that no longer exist
     for source in files("autoresearch").joinpath("skill").joinpath("references").iterdir():
         if source.is_file() and source.name.endswith(".md"):
             atomic_write_private_text(references / source.name, source.read_text("utf-8"))
@@ -651,13 +659,13 @@ def _skill_uninstall_targets() -> List[Path]:
 
 # ── setup / migrate ──
 
-#: 1.5 config keys and CLI tools that show which channels the user relied on.
+#: 1.x config keys and CLI tools that show which channels the user relied on.
 _LEGACY_KEYS = {"twitter_auth_token": "twitter", "twitter_ct0": "twitter", "xueqiu_cookie": "xueqiu",
-                "xhs_cookie": "xiaohongshu"}
+                "xhs_cookie": "xiaohongshu", "bilibili_sessdata": "bilibili", "bilibili_csrf": "bilibili"}
 _LEGACY_COMMANDS = {"twitter": "twitter", "xhs": "xiaohongshu", "opencli": "xiaohongshu", "rdt": "reddit",
                     "bili": "bilibili", "boss": "boss"}
-#: 1.5 channels that 1.6 no longer has; the report says what replaces them.
-RETIRED_CHANNELS = ("rss", "exa_search")
+#: 1.x channels that 2.0 no longer has; the report says what replaces them.
+RETIRED_CHANNELS = ("rss", "exa_search", "douyin", "weibo", "wechat")
 
 
 def migrate() -> dict:
@@ -680,7 +688,7 @@ def migrate() -> dict:
         "note": "Your own global tools were not removed. Browser login must be completed by the user in the Reach dedicated window.",
     }
     data = state.load()
-    data["migrated_from"] = "1.5"
+    data["migrated_from"] = "1.x"
     data["migration"] = result
     state.save(data)
     return result
