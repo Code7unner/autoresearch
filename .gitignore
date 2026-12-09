@@ -16,3 +16,8 @@ build/
 # Claude Code personal permission settings — local only, never commit
 .claude/settings.local.json
 uv.lock
+
+# autoresearch
+results.tsv
+.gstack/
+.idea/
