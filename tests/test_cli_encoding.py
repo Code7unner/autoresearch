@@ -8,7 +8,7 @@ import pytest
 
 
 @pytest.mark.parametrize("errors", ["strict", "replace"])
-@pytest.mark.parametrize("args", [["channels"], ["unknown-\U0001f600"]])
+@pytest.mark.parametrize("args", [["channels"], ["unknown-\U0001f600"], ["unknown-网页"]])
 def test_json_output_preserves_unicode_with_legacy_encoding(monkeypatch, errors, args):
     monkeypatch.setenv("PYTHONIOENCODING", f"cp1252:{errors}")
     result = subprocess.run(
@@ -20,16 +20,15 @@ def test_json_output_preserves_unicode_with_legacy_encoding(monkeypatch, errors,
     payload = json.loads(result.stdout.decode("cp1252"))
     if args == ["channels"]:
         assert any("GitHub" in channel["description"] for channel in payload["channels"])
-        assert any("网页" in channel["description"] for channel in payload["channels"])
     else:
-        assert "unknown-\U0001f600" in payload["error"]["message"]
+        assert args[0] in payload["error"]["message"]
 
 
 def test_json_output_keeps_readable_utf8(monkeypatch):
     monkeypatch.setenv("PYTHONIOENCODING", "utf-8")
     result = subprocess.run(
-        [sys.executable, "-m", "autoresearch.cli", "channels"],
+        [sys.executable, "-m", "autoresearch.cli", "unknown-网页"],
         capture_output=True,
-        check=True,
+        check=False,
     )
-    assert "网页" in result.stdout.decode("utf-8")
+    assert "unknown-网页" in result.stdout.decode("utf-8")

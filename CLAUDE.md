@@ -6,7 +6,7 @@ plus a multi-channel `research` command. Every command prints one JSON object.
 Fork of Agent Reach (github.com/Panniantong/Agent-Reach), rebased onto its v2 runtime in 2.0.0.
 Positioning: one CLI that installs, manages and drives upstream tools (yt-dlp, gh, OpenCLI,
 bili-cli, ...) behind unified `<channel> <action>` commands with backend fallback.
-Repo: github.com/Code7unner/autoresearch | License: MIT | Version: 2.0.0
+Repo: github.com/Code7unner/autoresearch | License: MIT | Version: 2.0.1
 
 ## Commands
 - `uv venv && uv pip install -e '.[dev]'` — Dev install
@@ -24,7 +24,7 @@ Repo: github.com/Code7unner/autoresearch | License: MIT | Version: 2.0.0
 - `autoresearch/channels/` — one file per platform; `__init__.py` registers `ALL_CHANNELS`
 - `autoresearch/backends/` — shared OpenCLI / CloakBrowser / boss helpers
 - `autoresearch/research.py` — `research` fan-out on top of `dispatch.run_action`
-- `autoresearch/skill/` — agent skill (`SKILL.md` zh, `SKILL_en.md` en, `references/`)
+- `autoresearch/skill/` — agent skill (`SKILL.md`, English only, plus `references/`)
 - `scripts/rebrand.py`, `scripts/sync-upstream.sh` — upstream sync tooling
 - `tests/eval/` — research benchmark questions + recorded fixtures
 

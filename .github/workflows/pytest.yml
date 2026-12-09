@@ -88,7 +88,6 @@ jobs:
           assert not dupes, f"duplicate entries in wheel: {dupes}"
           for path in (
               "autoresearch/skill/SKILL.md",
-              "autoresearch/skill/SKILL_en.md",
               "autoresearch/skill/references/sessions.md",
               "autoresearch/skill/references/maintenance.md",
               "autoresearch/skill/references/capabilities.md",

@@ -1,32 +1,31 @@
-# 能力边界 / Capability scope
+# Capability scope
 
-用户问"能查什么、查得全吗"，或要判断结果完整度时读这份。下表是声明能力，不代表所有网络、账号和内容都已实测。
-Read when the user asks what can be fetched or how complete a result is. Declared capabilities, not guaranteed results.
+Read this when the user asks what can be fetched or whether results are complete, or when you need to judge how complete a result is. The table lists declared capabilities, not guaranteed results: it does not mean every network, account and piece of content has been tested live.
 
-## 三层说明
+## Three tiers
 
-- **公开可尝试**：Agent 已有网页工具、原生工具或公开接口可能已满足任务；不要求安装浏览器、登录。按实际取得的证据回答。
-- **Reach 补充**：当前发布版声明的动作，见 `autoresearch channels`。需要配置时先复用专用浏览器已保存的会话，所选路径实际要求登录时才本人登录。
-- **本机已验证**：只列本机最近成功验收的具体动作；安装、保存会话和网络可达均不等于业务验收。
+- **Public, worth trying**: the agent's own web tools, native tools or public APIs may already cover the task; no browser install or login is required. Answer from the evidence actually obtained.
+- **Reach adds**: the actions the current release declares; see `autoresearch channels`. When setup is needed, first reuse the session already saved in the dedicated browser; the user logs in themselves only when the chosen path actually requires login.
+- **Verified on this machine**: lists only specific actions that recently passed a live acceptance check on this machine. An install, a saved session or a reachable network does not count as a passed acceptance check.
 
-## 本版渠道
+## Channels in this release
 
-| 渠道 | 公开路径可尝试 | Reach 补充与边界 |
+| Channel | Public path worth trying | What Reach adds, and its limits |
 |---|---|---|
-| GitHub | 公开仓库、README、Issue/PR | 仓库搜索、仓库/Issue/PR 读取和返回的评论；私有权限另行判断 |
-| YouTube | 搜索、标题、简介；原生工具可能取得部分评论及字幕正文 | search/read/subtitle/transcribe；当前没有统一 comments 动作；轨道列表不等于字幕正文，无字幕时转录依赖相应工具 |
-| B 站 | 搜索、简介；部分公开接口可返回评论及父子 ID | search/read/hot/subtitle；当前没有统一 comments 动作；字幕随视频和访问路径而异 |
-| Reddit | 搜索、正文、部分评论；某些公开 JSON 可含父子 ID | 浏览器 search/read/subreddit；登录依所选路径决定，不保证完整评论树、全部回复；不提供发评论 |
-| X/Twitter | 搜索命中的公开单帖；部分官方公开嵌入可返回全文 | search/profile/tweets/thread；单帖可读不代表回复流可读，不保证完整评论树 |
-| 小红书 | 公开列表或索引可能有笔记 ID、作者、标题，空字段不能补猜 | search/read/comments；文字描述、顶级评论及已加载回复；不保证全部评论，不声称理解图片/视频 |
-| Instagram | 部分索引和主页浅层信息；HTML 应用壳不算帖文 | search 搜用户、profile 主页、posts 指定用户帖子描述；无统一评论动作，不声称理解图片/视频 |
-| Facebook | 部分索引或 HTML 摘要；摘要可能被截断 | search/profile；无统一详情或评论动作，不把搜索摘要当全文 |
-| LinkedIn | 搜公开职位、读公开 JD | jobs/read 先尝试公开网页；指定 opencli 才直接走站内；不保证所有职位可读 |
-| BOSS | 搜索索引中可能有职位摘要 | search/read 职位列表与 JD；不能根据编码薪资猜数字；详情后备能力依渠道声明 |
-| V2EX | 主题、正文及公开回复 | hot/node/read/user；返回范围以本次响应为准，不保证隐藏或缺失回复 |
-| 雪球 | 部分公开行情和索引信息 | quote/search/hot_posts/hot_stocks；行情与社区路径分别验收 |
-| Web | Agent 自带搜索/读取 | Reach web search/read 为匿名保底；摘要、页面壳和验证页不能当完整正文 |
-| 小宇宙 | 节目页标题、简介 | transcribe 整集转文字；需要用户提供 Groq Key（`autoresearch configure groq-key`） |
+| GitHub | Public repos, READMEs, issues/PRs | Repo search; reading repos, issues and PRs with the comments returned; access to private repos is judged separately |
+| YouTube | Search, titles, descriptions; native tools may get some comments and subtitle text | search/read/subtitle/transcribe; no unified comments action yet; a track list is not subtitle text; without subtitles, transcription depends on the corresponding tool |
+| Bilibili | Search, descriptions; some public APIs return comments with parent/child IDs | search/read/hot/subtitle; no unified comments action yet; subtitles vary by video and access path |
+| Reddit | Search, body text, some comments; some public JSON includes parent/child IDs | Browser search/read/subreddit; whether login is needed depends on the chosen path; the full comment tree and all replies are not guaranteed; no posting comments |
+| X/Twitter | Public single posts that a search hits; some official public embeds return the full text | search/profile/tweets/thread; a readable single post does not mean the reply stream is readable; the full comment tree is not guaranteed |
+| XiaoHongShu | Public lists or indexes may have the note ID, author and title; never guess empty fields | search/read/comments; text descriptions, top-level comments and replies already loaded; all comments are not guaranteed; never claim to understand images/video |
+| Instagram | Some indexes and shallow profile info; the HTML app shell does not count as a post | search finds users, profile reads a profile page, posts gets a given user's post descriptions; no unified comments action; never claim to understand images/video |
+| Facebook | Some indexes or HTML summaries; summaries may be truncated | search/profile; no unified detail or comments action; never treat a search snippet as the full text |
+| LinkedIn | Search public jobs, read public job descriptions | jobs/read try the public web first; only an explicitly chosen opencli backend goes straight to the site; not every job is guaranteed to be readable |
+| BOSS Zhipin | Search indexes may have job summaries | search/read job lists and job descriptions; never guess digits from an encoded salary; detail fallbacks depend on what the channel declares |
+| V2EX | Topics, body text and public replies | hot/node/read/user; the scope is whatever this response returns; hidden or missing replies are not guaranteed |
+| Xueqiu | Some public quotes and index info | quote/search/hot_posts/hot_stocks; the quote path and the community path are verified separately |
+| Web | The agent's own search/read | Reach web search/read is the anonymous fallback; snippets, page shells and verification pages are not full body text |
+| Xiaoyuzhou | Episode page title and description | transcribe turns a whole episode into text; needs a Groq key from the user (`autoresearch configure groq-key`) |
 | Hacker News | Stories and comments are public | search stories; read returns the story and a trimmed comment tree (depth 3, 30 top-level, 5 replies each) |
 | arXiv | Abstract pages are public | search returns titles, authors and full abstracts; no PDF full text |
 | Semantic Scholar | Paper pages are public | search with citation counts and abstracts when available; the keyless quota is shared and often busy (UPSTREAM_BROKEN) |
@@ -35,4 +34,4 @@ Read when the user asks what can be fetched or how complete a result is. Declare
 | Wikipedia | Articles are public | search returns titles and snippets; read the article with `autoresearch read <url>` |
 | TikTok | Video pages are public | read returns metadata plus subtitle text; videos lists a profile's recent posts; no keyword search |
 
-登录后的能力表述使用“可启用/尝试上述浏览器动作”，不使用“登录后支持全部评论”。用户跳过登录时交付已有公开证据。
+When describing what login adds, say it "enables, or lets you try, the browser actions above"; never say "login supports all comments". If the user skips login, deliver the public evidence already gathered.
