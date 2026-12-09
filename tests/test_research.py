@@ -47,6 +47,21 @@ def test_normalize_url_keeps_identifying_query(a, b):
     assert rs.normalize_url(a) != rs.normalize_url(b)
 
 
+@pytest.mark.parametrize("bad", ["http://[::1", "https://example.com]/x", "//[oops/path"])
+def test_normalize_url_never_raises_on_malformed_authority(bad):
+    assert rs.normalize_url(bad) == bad.lower()
+
+
+def test_malformed_url_does_not_sink_the_run():
+    runners = {
+        "a": lambda q, n, t: _env([_item("http://[::1"), _item("https://ok.com/1")]),
+        "b": lambda q, n, t: _env([_item("https://ok.com/2")]),
+    }
+    out = rs.run_research("q", runners, timeout=5)
+    assert out["ok"] is True
+    assert out["meta"]["result_counts"] == {"a": 2, "b": 1}
+
+
 def test_normalize_url_empty_and_double_slash_in_query():
     assert rs.normalize_url("") == ""
     assert rs.normalize_url("example.com/p?x=a//b").startswith("example.com/p?")
@@ -74,20 +89,82 @@ def test_plan_default_uses_default_list_and_offline_status():
     chans = [_channel("github"), _channel("arxiv"), _channel("web"), _channel("twitter"),
              _channel("xueqiu", params=(Param("query", "q"), Param("limit", "n", required=False, type=int)))]
     status = {"github": "unverified", "arxiv": "ready", "web": "cooldown"}
-    run, skipped, unknown = rs.plan_channels(None, chans, lambda ch: status.get(ch.name, "ready"))
+    run, skipped, unknown, unsupported = rs.plan_channels(None, chans, lambda ch: status.get(ch.name, "ready"))
     assert run == ["github", "arxiv"]          # DEFAULT_CHANNELS order
     assert skipped == {"web": "cooldown"}
-    assert unknown == []                       # twitter/xueqiu are opt-in only
+    assert unknown == [] and unsupported == []  # twitter/xueqiu are opt-in only
 
 
-def test_plan_explicit_runs_requested_and_reports_unknown():
+def test_plan_explicit_runs_requested_and_splits_unknown_from_unsupported():
     chans = [_channel("github"), _channel("v2ex", action="hot"),
              _channel("linkedin", params=(Param("query", "q"), Param("location", "l")))]
-    run, skipped, unknown = rs.plan_channels(["github", "v2ex", "linkedin", "nope", "github"], chans,
-                                             lambda ch: "not_added")
+    run, skipped, unknown, unsupported = rs.plan_channels(
+        ["github", "v2ex", "linkedin", "nope", "github"], chans, lambda ch: "not_added")
     assert run == ["github"]
     assert skipped == {}
-    assert unknown == ["v2ex", "linkedin", "nope"]
+    assert unknown == ["nope"]                 # not a channel at all
+    assert unsupported == ["v2ex", "linkedin"]  # real channels without a plain search
+
+
+def test_unsupported_channel_error_names_the_reason():
+    out = rs.run_research("q", {}, unsupported=["tiktok"])
+    assert out["ok"] is False and out["error"]["code"] == "BAD_INPUT"
+    assert "no search action: tiktok" in out["error"]["message"]
+    assert "unknown" not in out["error"]["message"]
+    assert out["meta"]["channels_unsupported"] == ["tiktok"]
+
+
+# --------------------------------------------------------------------------- #
+# search_status: readiness of the search action alone
+# --------------------------------------------------------------------------- #
+
+def _data(**checks):
+    return {"channels": {}, "removed_defaults": [], "checks": checks}
+
+
+@pytest.fixture
+def offline(monkeypatch):
+    from autoresearch.runtime import dispatch, manage, tools
+
+    fresh = {}
+    monkeypatch.setattr(tools, "present", lambda name: name != "ffmpeg")
+    monkeypatch.setattr(dispatch, "cooldown", lambda name: None)
+    monkeypatch.setattr(manage, "fresh_actions", lambda name, check: fresh.get(name, {}))
+    return fresh
+
+
+def test_search_status_ignores_prereqs_search_does_not_use(offline):
+    from autoresearch.channels.youtube import YouTubeChannel
+
+    assert "ffmpeg" in YouTubeChannel().prereqs
+    assert rs.search_status(YouTubeChannel(), _data()) == "ready"
+
+
+def test_search_status_ignores_other_failed_actions(offline):
+    from autoresearch.channels.hackernews import HackerNewsChannel
+
+    offline["hackernews"] = {"read": False, "search": True}
+    assert rs.search_status(HackerNewsChannel(), _data(hackernews={"codes": {"read": "TIMEOUT"}})) == "ready"
+
+
+def test_search_status_reports_failed_search(offline):
+    from autoresearch.channels.hackernews import HackerNewsChannel
+
+    offline["hackernews"] = {"search": False}
+    broken = _data(hackernews={"codes": {"search": "UPSTREAM_BROKEN"}})
+    login = _data(hackernews={"codes": {"search": "NEED_LOGIN"}})
+    assert rs.search_status(HackerNewsChannel(), broken) == "broken"
+    assert rs.search_status(HackerNewsChannel(), login) == "needs_login"
+
+
+def test_search_status_respects_removed_defaults_and_cooldown(offline, monkeypatch):
+    from autoresearch.channels.arxiv import ArxivChannel
+    from autoresearch.runtime import dispatch
+
+    removed = {"channels": {}, "removed_defaults": ["arxiv"], "checks": {}}
+    assert rs.search_status(ArxivChannel(), removed) == "not_added"
+    monkeypatch.setattr(dispatch, "cooldown", lambda name: {"code": "RATE_LIMITED"})
+    assert rs.search_status(ArxivChannel(), _data()) == "cooldown"
 
 
 def test_every_default_channel_is_registered_and_searchable():

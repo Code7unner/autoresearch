@@ -59,8 +59,13 @@ def normalize_url(url: str) -> str:
         return ""
     url = url.strip()
     has_authority = "://" in url.split("?", 1)[0] or url.startswith("//")
-    parts = urlsplit(url if has_authority else "//" + url)
-    host = (parts.hostname or "").lower()
+    try:
+        parts = urlsplit(url if has_authority else "//" + url)
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        # Malformed authority (e.g. an unbalanced "[" from a user-submitted link):
+        # dedup on the raw string rather than failing the whole run.
+        return url.lower()
     if host.startswith("www."):
         host = host[4:]
     path = (parts.path or "").rstrip("/")
@@ -93,8 +98,11 @@ def plan_channels(
     requested: Optional[Sequence[str]],
     channels: Iterable[Channel],
     status_of: Callable[[Channel], str],
-) -> Tuple[List[str], Dict[str, str], List[str]]:
-    """Decide which channels run. Returns (run, skipped {name: status}, unknown).
+) -> Tuple[List[str], Dict[str, str], List[str], List[str]]:
+    """Decide which channels run. Returns (run, skipped {name: status}, unknown, unsupported).
+
+    `unknown` = requested names that are not channels; `unsupported` = registered
+    channels without a plain `query` (+ `limit`) search action (e.g. tiktok).
 
     Pure apart from `status_of`, so it is unit-testable offline.
     - No request: DEFAULT_CHANNELS that are searchable and whose offline status is usable.
@@ -114,21 +122,55 @@ def plan_channels(
                 skipped[name] = status
             else:
                 run.append(name)
-        return run, skipped, []
+        return run, skipped, [], []
     unknown: List[str] = []
+    unsupported: List[str] = []
     for name in dict.fromkeys(requested):
-        (run if name in searchable else unknown).append(name)
-    return run, {}, unknown
+        if name in searchable:
+            run.append(name)
+        elif name in by_name:
+            unsupported.append(name)
+        else:
+            unknown.append(name)
+    return run, {}, unknown, unsupported
+
+
+#: Live-check error code of the search action → status reported in channels_skipped.
+_CHECK_CODE_STATUS = {"NEED_LOGIN": "needs_login", "RATE_LIMITED": "cooldown",
+                      "PLATFORM_BLOCKED": "needs_user_action"}
+
+
+def search_status(ch: Channel, data: dict) -> str:
+    """Offline readiness of the channel's `search` action alone.
+
+    Unlike `manage.channel_status`, this ignores prerequisites search does not use
+    (youtube's ffmpeg is for transcription) and live-check results of other actions
+    (a failed `hackernews read` says nothing about search).
+    """
+    from .runtime import dispatch, manage, tools
+
+    if not manage.is_added(ch, data):
+        return "not_added"
+    needed = list(ch.tools) + (["node", "opencli", "chrome"] if ch.login_url else [])
+    if any(not tools.present(t) for t in needed) or ch.setup_problems():
+        return "needs_setup"
+    if dispatch.cooldown(ch.name):
+        return "cooldown"
+    check = data["checks"].get(ch.name)
+    if manage.fresh_actions(ch.name, check).get("search") is False:
+        code = (check or {}).get("codes", {}).get("search")
+        return _CHECK_CODE_STATUS.get(code, "broken")
+    return "ready"
 
 
 def _offline_status_fn() -> Callable[[Channel], str]:
-    from .runtime import manage, state
+    from .runtime import state
 
     data = state.load()
 
     def status_of(ch: Channel) -> str:
         try:
-            return manage.channel_status(ch, data)["status"]
+            return search_status(ch, data)
         except Exception:  # noqa: BLE001 - an unreadable ledger must not block research
             return "unverified"
 
@@ -178,6 +220,7 @@ def run_research(
     timeout: float = 45.0,
     skipped: Optional[Dict[str, str]] = None,
     unknown: Optional[List[str]] = None,
+    unsupported: Optional[List[str]] = None,
 ) -> dict:
     """Run `query` on every runner concurrently and return the grouped payload.
 
@@ -254,9 +297,11 @@ def run_research(
     error = None
     if not ok:
         failures = [per_channel[n]["error"] for n in names if per_channel[n].get("error")]
+        notes = ([f"unknown channel(s): {', '.join(unknown)}"] if unknown else []) + \
+            ([f"no search action: {', '.join(unsupported)}"] if unsupported else [])
         error = failures[0] if failures else _error(
-            NOT_FOUND if not unknown else BAD_INPUT,
-            "no searchable channel was selected" + (f"; unknown: {', '.join(unknown)}" if unknown else ""),
+            BAD_INPUT if notes else NOT_FOUND,
+            "no searchable channel was selected" + "".join(f"; {n}" for n in notes),
         )
     return {
         "schema_version": SCHEMA_VERSION,
@@ -270,6 +315,7 @@ def run_research(
             "channels_failed": [n for n in names if not per_channel[n]["ok"]],
             "channels_skipped": dict(skipped or {}),
             "channels_unknown": list(unknown or []),
+            "channels_unsupported": list(unsupported or []),
             "channels_empty": [n for n in queried if counts.get(n, 0) == 0],
             "result_counts": counts,
             "channels": per_channel,
@@ -282,9 +328,9 @@ def research(query: str, channels: Optional[Sequence[str]] = None, *, limit: int
              timeout: float = 45.0) -> dict:
     """Resolve channels, build dispatcher runners, run. Entry point for the CLI."""
     status_of = _offline_status_fn() if channels is None else (lambda ch: "requested")
-    run, skipped, unknown = plan_channels(channels, get_all_channels(), status_of)
+    run, skipped, unknown, unsupported = plan_channels(channels, get_all_channels(), status_of)
     return run_research(query, build_runners(run), limit=limit, timeout=timeout,
-                        skipped=skipped, unknown=unknown)
+                        skipped=skipped, unknown=unknown, unsupported=unsupported)
 
 
 _USAGE = "usage: autoresearch research <query> [--channels a,b] [--limit N] [--timeout SECONDS]"
