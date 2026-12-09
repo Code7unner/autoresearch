@@ -4,7 +4,68 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-## [Unreleased]
+## [2.0.0] - 2026-12-09
+
+autoresearch now runs on the Agent Reach v2 runtime (upstream 1.6.1). This is a breaking
+release: the CLI, the output format and the install method all changed. Upgrade with the
+usual line, `Install autoresearch: https://raw.githubusercontent.com/Code7unner/autoresearch/main/docs/install.md`;
+it detects a 1.x install, keeps your `~/.autoresearch/config.yaml`, and removes the old copy.
+
+### From upstream Agent Reach
+
+- **One command shape, JSON out.** `autoresearch <channel> <action> [args]` and
+  `autoresearch read <url>` print one JSON envelope (`ok`, `items`, `error.code`,
+  `error.hint`). Agents no longer call upstream tools directly or parse their output.
+- **Backend fallback and health.** Each action has an ordered list of backends; transient
+  failures fall back, failing backends pause, and platform rate limits apply everywhere.
+- **Public web first.** Search and read try a public route before the site tool when the
+  channel is not set up yet.
+- **Dedicated browser for logins.** `autoresearch login <channel>` opens autoresearch's own
+  browser (CloakBrowser) and reuses that site's login from your Chrome. This replaces
+  the Cookie-Editor export flow.
+- **New channels:** facebook, instagram (experimental), boss (jobs), linkedin jobs via
+  OpenCLI.
+- **Speech-to-text** for YouTube and Xiaoyuzhou (Groq, falling back to OpenAI).
+- **Management commands:** `setup`, `add`, `remove`, `login`, `logout`, `browser`,
+  `check` (live tests), `doctor` (offline status with regression detection), `update`
+  (program, tools and skill together, with an update notice in every JSON reply),
+  `uninstall --dry-run`, `skill link|unlink`, `configure <key> --stdin`.
+- **Install with uv**, tools kept privately under `~/.autoresearch/tools/`, Windows
+  support, mypy in CI, and a long list of security fixes (credential file modes, SSRF
+  guards, URL credential scrubbing, bounded downloads).
+
+### Added in autoresearch
+
+- **`autoresearch research <query>`** rebuilt on the v2 dispatcher: parallel search across
+  channels under one deadline, cross-channel dedup that keeps identifying query strings
+  (YouTube `watch?v=`, HN `item?id=`), per-channel v2 errors with hints, public-web-only
+  for channels you have not added (no browser side effects), and an offline default set.
+  The eval harness (`scripts/eval_research.py`) now uses v2 items.
+- **Channels:** hackernews (search, read), arxiv, semanticscholar, pubmed,
+  stackoverflow, wikipedia (search), tiktok (read).
+- **`scripts/rebrand.py` and `scripts/sync-upstream.sh`** to merge future upstream releases.
+- **Upgrade from 1.x:** retired channels are reported, 1.x skill reference pages are
+  removed from refreshed skill copies, and the install report explains the move in English.
+- Fixed: a busy state file after a successful backend call no longer discards its results.
+
+### Removed / changed (breaking)
+
+| 1.x | 2.0 |
+|---|---|
+| douyin, weibo, wechat, rss channels | removed (as upstream) |
+| `exa_search` channel, mcporter, `config/mcporter.json` | `autoresearch web search` (keyless Exa) |
+| `install --env=auto` | `setup` (run by the install guide) |
+| `doctor --fix`, session liveness probe | `doctor`, `check`, `login` |
+| `configure --from-browser`, cookie extraction | `login <channel>` |
+| `format hn` / `format xhs` | items are already normalized |
+| `watch`, `check-update` | `update --check`; `meta.update` notice |
+| research output `{results: {ch: [{source, title, url, snippet, date}]}, _meta}` | `{results: {ch: [items]}, meta}`; items have `title, url, author, published_at, text, raw` |
+| pip / pipx install | uv tool install from GitHub releases |
+
+Config keys no longer used: `exa_api_key`, `bilibili_proxy`, `youtube_cookies_from`.
+Still used: `github_token`, `groq_api_key`, `openai_api_key`, `xueqiu_cookie`, `proxy`.
+
+## [1.0.3] - unreleased, folded into 2.0.0
 
 ### ✨ Features
 

@@ -47,11 +47,11 @@ autoresearch research "postgres vector database" # many channels, one call
   headless browser. The first time a site is used, that site's login is copied from your
   Chrome; your browser is not changed and passwords are never read. See
   [session setup](autoresearch/skill/references/sessions.md) and [Security](#security).
-- **Cost?** Free. All upstream tools are open source; the default channels need no keys.
+- **Does it cost anything?** No. The upstream tools are open source and the default channels need no keys.
 
 ---
 
-## Supported Platforms
+## Supported platforms
 
 | Channel | Level | What it does | Needs |
 |---|---|---|---|
@@ -109,7 +109,7 @@ offline benchmark used to improve research: [docs/research-program.md](docs/rese
 
 ---
 
-## Quick Start
+## Quick start
 
 Send this to your agent:
 
@@ -121,7 +121,7 @@ The same line installs, updates, and upgrades from autoresearch 1.x. Along the w
 asked to:
 
 - **Let it run commands**: if the agent says it can't, turn on command execution in its settings.
-- **Allow installing uv**: a small tool that installs command-line programs, no admin password.
+- **Allow installing uv**: a small tool that installs command-line programs. It doesn't need an admin password.
 - **Pick optional channels**: the agent tells you what works now and what you can add later.
 
 The agent never logs in for you and never asks for your password.
@@ -131,7 +131,7 @@ The agent never logs in for you and never asks for your password.
 
 ---
 
-## After Install
+## After install
 
 Everything autoresearch installs (channel tools, logins, settings) lives in `~/.autoresearch/`.
 Tell your agent in plain words:
@@ -175,12 +175,13 @@ agent runs stays the same. Errors come back as stable codes (`NEED_LOGIN`, `RATE
 
 ## Security
 
-- **Read-only**: it searches and reads. It never posts, comments, likes or sends messages.
-- **No passwords**: some sites reuse a login already on your computer (that site only, your
-  browser unchanged). A login window opens only when you really need to sign in, and you do it.
-- **Local browser only**: the dedicated browser accepts connections from this computer only.
-- **Use a secondary account**: platforms may restrict accounts used for automation.
-- **Keep keys out of chats**: run `autoresearch configure groq-key` in your own terminal.
+- It only searches and reads. It never posts, comments, likes or sends messages.
+- It never asks for a password. Some sites reuse a login already on your computer (that site
+  only, and your browser is left as it was). A login window opens only when you really need
+  to sign in, and you sign in yourself.
+- The dedicated browser accepts connections from this computer only.
+- Platforms may restrict accounts used for automation, so a secondary account is safer.
+- Don't paste keys into a chat. Run `autoresearch configure groq-key` in your own terminal.
 
 Uninstall: tell your agent "Uninstall autoresearch". Only what autoresearch installed is
 removed.
