@@ -154,3 +154,9 @@ def test_search_upstream_error_is_upstream_broken(calls):
     calls(error=_http_error(503))
     out = run_action(HackerNewsChannel(), "search", {"query": "rust"})
     assert out["error"]["code"] == "UPSTREAM_BROKEN"
+
+
+def test_429_pauses_the_backend_instead_of_a_channel_cooldown(calls):
+    calls(error=_http_error(429))
+    out = run_action(HackerNewsChannel(), "search", {"query": "rust"})
+    assert out["error"]["code"] == "UPSTREAM_BROKEN"  # not RATE_LIMITED (one-hour cooldown)

@@ -6,11 +6,12 @@ from __future__ import annotations
 import html
 import json
 import re
+import urllib.error
 from typing import Optional
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from autoresearch import __version__
-from autoresearch.runtime.result import BAD_INPUT, NOT_FOUND, ReachError, make_item
+from autoresearch.runtime.result import BAD_INPUT, NOT_FOUND, UPSTREAM_BROKEN, ReachError, make_item
 from autoresearch.runtime.run import http_request
 from autoresearch.utils.url import host_matches
 
@@ -39,7 +40,15 @@ def _strip_html(text: Optional[str]) -> str:
 
 
 def _get_json(path: str, timeout: float):
-    return json.loads(http_request(f"{_API}{path}", timeout=timeout, headers=_HEADERS))
+    try:
+        body = http_request(f"{_API}{path}", timeout=timeout, headers=_HEADERS)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 429:
+            # A short backend pause, not the one-hour channel cooldown RATE_LIMITED triggers.
+            raise ReachError(UPSTREAM_BROKEN, "Algolia HN API is throttling requests (HTTP 429)",
+                             hint="Retry in a minute or two.") from None
+        raise
+    return json.loads(body)
 
 
 def parse_item_id(target: str) -> int:
