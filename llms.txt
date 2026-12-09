@@ -1,11 +1,11 @@
 # autoresearch
 
-> Makes it easier for CLI agents (Claude Code, Codex, Hermes Agent, OpenClaw, ...) to reach the internet: login-walled platforms (XiaoHongShu, Twitter/X, Reddit, LinkedIn), video content (YouTube and Bilibili subtitles, YouTube speech-to-text), Chinese platforms, and clean structured data (Xueqiu, V2EX, GitHub). One entry point, one JSON output shape.
+> Makes it easier for CLI agents (Claude Code, Codex, Hermes Agent, OpenClaw, ...) to reach the internet: login-walled platforms (XiaoHongShu, Twitter/X, Reddit, LinkedIn), video content (YouTube and Bilibili subtitles, YouTube speech-to-text), Chinese platforms, clean structured data (GitHub, Hacker News, arXiv, Semantic Scholar, PubMed, Stack Overflow, Wikipedia, Xueqiu, V2EX), and multi-source research in one call. One entry point, one JSON output shape.
 
 ## Install
 
 - [Installation Guide](https://github.com/Code7unner/autoresearch/blob/main/docs/install.md): agent-executable steps
-- Install from GitHub only, with uv: `uv tool install https://github.com/Code7unner/autoresearch/archive/refs/tags/v1.6.0.zip`, then `autoresearch setup`. The PyPI package named `autoresearch` is NOT this project.
+- Install from GitHub only, with uv: `uv tool install https://github.com/Code7unner/autoresearch/archive/refs/tags/v2.0.0.zip`, then `autoresearch setup`. The PyPI package named `autoresearch` is NOT this project.
 - `setup` turns on the default channels and places one copy of the skill at `~/.agents/skills/autoresearch/SKILL.md`, linked into the skill folders of other AIs found on the machine; `autoresearch skill link <skills-dir>` adds another AI.
 
 ## Commands
@@ -13,6 +13,7 @@
 - `autoresearch channels`: channels, actions, params (live source of truth)
 - `autoresearch <channel> <action> [args]`: e.g. `autoresearch bilibili search python`
 - `autoresearch read <url>`: read a link with the matching channel
+- `autoresearch research <query> [--channels a,b] [--limit N]`: search many channels in parallel, deduplicated, grouped by channel (no LLM, no summary)
 - Output: `{schema_version, ok, channel, action, backend, items, meta, error}`; error codes NEED_SETUP, NEED_LOGIN, UPSTREAM_BROKEN, TIMEOUT, RATE_LIMITED, NOT_FOUND, BAD_INPUT
 - Management: `setup`, `add|remove <channel>`, `login|logout <channel>` (the user logs in), `browser setup|status`, `doctor`, `check`, `skill`, `skill link <dir>`, `update`, `configure`, `uninstall`
 - `add` installs everything a channel needs (Node.js, OpenCLI, CloakBrowser/Chrome, ffmpeg, browser extension; no admin password); the user only logs in or enters a key. `remove` also clears its login and private tools; default channels can be removed and stay removed across updates.
@@ -21,7 +22,7 @@
 
 ## Channels
 
-- default: web, youtube, github, v2ex, bilibili (web is a fallback when the agent's own search/fetch fails)
+- default: web, youtube, github, v2ex, bilibili, hackernews, arxiv, semanticscholar, pubmed, stackoverflow, wikipedia, tiktok (web is a fallback when the agent's own search/fetch fails)
 - optional: xiaohongshu, reddit, linkedin, boss, xueqiu, xiaoyuzhou (Groq key)
 - experimental: twitter, facebook, instagram
 
