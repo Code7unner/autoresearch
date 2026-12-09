@@ -65,7 +65,11 @@ next="$(git commit-tree "$tree" -p "$prev" -p "$upstream_ref" \
 git branch -f upstream-rebranded "$next"
 
 branch="${SYNC_BRANCH:-sync/$(date +%Y-%m-%d)}"
-git checkout -B "$branch" "$base_ref"
+if git show-ref --verify --quiet "refs/heads/$branch"; then
+  echo "Branch $branch already exists (it may hold resolved conflicts); finish it or delete it, or set SYNC_BRANCH." >&2
+  exit 1
+fi
+git checkout -b "$branch" "$base_ref"
 if git merge --no-ff upstream-rebranded -m "merge: sync upstream Agent Reach ${upstream_sha}"; then
   echo "Merged cleanly into ${branch}. Run the tests, then open a PR (merge commit)."
 else
