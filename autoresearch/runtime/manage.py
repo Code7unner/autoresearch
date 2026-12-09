@@ -420,9 +420,9 @@ def skill_dir() -> Path:
 def _skill_lang() -> str:
     for var in ("AUTORESEARCH_LANG", "LC_ALL", "LC_MESSAGES", "LANG"):
         v = os.environ.get(var, "").strip().lower()
-        if v.startswith("en"):
-            return "en"
-    return "zh"
+        if v.startswith("zh"):
+            return "zh"
+    return "en"
 
 
 def render_skill(lang: Optional[str] = None) -> str:
