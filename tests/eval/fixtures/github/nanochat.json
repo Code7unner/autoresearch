@@ -1,37 +1,42 @@
 [
   {
-    "source": "github",
     "title": "dcs-scd/karpathy-nanochat",
     "url": "https://github.com/dcs-scd/karpathy-nanochat",
-    "snippet": "",
-    "date": "2026-02-16T19:04:38Z"
+    "author": null,
+    "published_at": "2026-02-16T19:04:38Z",
+    "text": null,
+    "raw": null
   },
   {
-    "source": "github",
     "title": "John-Carson/karpathy-nanochat",
     "url": "https://github.com/John-Carson/karpathy-nanochat",
-    "snippet": "The best ChatGPT that $100 can buy. (Forked from the 🐐)",
-    "date": "2026-04-29T14:15:57Z"
+    "author": null,
+    "published_at": "2026-04-29T14:15:57Z",
+    "text": "The best ChatGPT that $100 can buy. (Forked from the 🐐)",
+    "raw": null
   },
   {
-    "source": "github",
     "title": "toviaheli/karpathy-nanochat",
     "url": "https://github.com/toviaheli/karpathy-nanochat",
-    "snippet": "",
-    "date": "2026-05-18T22:37:51Z"
+    "author": null,
+    "published_at": "2026-05-18T22:37:51Z",
+    "text": null,
+    "raw": null
   },
   {
-    "source": "github",
     "title": "homomorfism/nanochat",
     "url": "https://github.com/homomorfism/nanochat",
-    "snippet": "Private fork of karpathy/nanochat",
-    "date": "2025-12-18T08:44:23Z"
+    "author": null,
+    "published_at": "2025-12-18T08:44:23Z",
+    "text": "Private fork of karpathy/nanochat",
+    "raw": null
   },
   {
-    "source": "github",
     "title": "NoeFlandre/karpathy-nanochat-explanation-video-manim",
     "url": "https://github.com/NoeFlandre/karpathy-nanochat-explanation-video-manim",
-    "snippet": "A 3Blue1Brown-style educational video explaining [Karpathy's nanochat](https://github.com/karpathy/nanochat) repository using [Manim](https://www.manim.community/).",
-    "date": "2025-12-29T19:07:12Z"
+    "author": null,
+    "published_at": "2025-12-29T19:07:12Z",
+    "text": "A 3Blue1Brown-style educational video explaining [Karpathy's nanochat](https://github.com/karpathy/nanochat) repository using [Manim](https://www.manim.community/).",
+    "raw": null
   }
 ]

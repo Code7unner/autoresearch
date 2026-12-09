@@ -1,72 +1,78 @@
-#!/bin/bash
-# sync-upstream.sh — Sync channel implementations from upstream tools
+#!/usr/bin/env bash
+# Bring new upstream Agent Reach commits into autoresearch.
 #
-# Usage: ./scripts/sync-upstream.sh
+# History layout: main grows from a line of "upstream, rebranded" commits
+# (subject `chore(sync): upstream <sha>, rebranded`). Each one is upstream's tree
+# with scripts/rebrand.py applied and has two parents: the previous rebranded
+# commit and the upstream commit it mirrors. Because the previous rebranded
+# commit is already in main's history, merging the next one shows only real
+# upstream changes, already rebranded; conflicts appear only where our own
+# edits overlap them.
 #
-# This script checks for updates in x-reader's fetchers/ directory
-# and shows which files have changed. You can then manually review
-# and merge the changes.
+# Steps: build the next rebranded commit on branch `upstream-rebranded`, then
+# merge it into a new `sync/<date>` branch cut from main. Open a PR from that
+# branch and merge it with a merge commit (never squash or rebase), or the
+# rebranded line drops out of main's history.
+#
+# Env overrides (for testing): UPSTREAM_REF (default upstream/main),
+# BASE_REF (default origin/main), SYNC_BRANCH (default sync/<date>).
+set -euo pipefail
 
-set -e
+UPSTREAM_URL="https://github.com/Panniantong/Agent-Reach.git"
+SUBJECT_RE='^chore\(sync\): upstream [0-9a-f]+, rebranded$'
+cd "$(git rev-parse --show-toplevel)"
 
-UPSTREAM_REPO="runesleo/x-reader"
-UPSTREAM_BRANCH="main"
-UPSTREAM_DIR="x_reader/fetchers"
-LOCAL_DIR="autoresearch/channels"
-
-echo "👁️ autoresearch — Upstream Sync"
-echo "Checking for updates from $UPSTREAM_REPO..."
-echo ""
-
-# Create temp dir for upstream code
-TMPDIR=$(mktemp -d)
-trap "rm -rf $TMPDIR" EXIT
-
-# Clone upstream (shallow)
-git clone --depth 1 --branch "$UPSTREAM_BRANCH" \
-    "https://github.com/$UPSTREAM_REPO.git" "$TMPDIR/upstream" 2>/dev/null
-
-if [ ! -d "$TMPDIR/upstream/$UPSTREAM_DIR" ]; then
-    echo "❌ Upstream directory not found: $UPSTREAM_DIR"
-    echo "   x-reader may have changed their structure."
-    exit 1
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+  echo "Working tree has uncommitted changes; commit or stash them first." >&2
+  exit 1
 fi
 
-# Compare each file
-echo "Comparing files..."
-echo ""
+if [ -z "${UPSTREAM_REF:-}" ]; then
+  git remote get-url upstream >/dev/null 2>&1 || git remote add upstream "$UPSTREAM_URL"
+  git fetch upstream main
+fi
+if [ -z "${BASE_REF:-}" ]; then
+  git fetch origin main
+fi
+upstream_ref="${UPSTREAM_REF:-upstream/main}"
+base_ref="${BASE_REF:-origin/main}"
 
-CHANGES=0
-for upstream_file in "$TMPDIR/upstream/$UPSTREAM_DIR"/*.py; do
-    filename=$(basename "$upstream_file")
-    local_file="$LOCAL_DIR/$filename"
-    
-    if [ ! -f "$local_file" ]; then
-        echo "🆕 NEW: $filename (exists in upstream but not locally)"
-        CHANGES=$((CHANGES + 1))
-        continue
-    fi
-    
-    # Compare (ignoring import path differences)
-    if ! diff -q <(sed 's/x_reader\.fetchers/autoresearch.channels/g' "$upstream_file") "$local_file" > /dev/null 2>&1; then
-        echo "📝 CHANGED: $filename"
-        diff --color -u <(sed 's/x_reader\.fetchers/autoresearch.channels/g' "$upstream_file") "$local_file" | head -20
-        echo "   ..."
-        echo ""
-        CHANGES=$((CHANGES + 1))
-    fi
-done
+prev="$(git log "$base_ref" -E --grep="$SUBJECT_RE" --format=%H -1)"
+if [ -z "$prev" ]; then
+  echo "No 'chore(sync): upstream <sha>, rebranded' commit in $base_ref history." >&2
+  exit 1
+fi
+if git merge-base --is-ancestor "$upstream_ref" "$prev"; then
+  echo "Already up to date with $upstream_ref."
+  exit 0
+fi
 
-if [ $CHANGES -eq 0 ]; then
-    echo "✅ All сhannels are up to date with upstream!"
+upstream_sha="$(git rev-parse --short "$upstream_ref")"
+work="$(mktemp -d)"
+trap 'git worktree remove --force "$work/tree" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+git show "$base_ref:scripts/rebrand.py" > "$work/rebrand.py"
+git worktree add --quiet --detach "$work/tree" "$upstream_ref"
+(
+  cd "$work/tree"
+  mkdir -p scripts
+  cp "$work/rebrand.py" scripts/rebrand.py
+  python3 scripts/rebrand.py
+  git add -A
+)
+tree="$(git -C "$work/tree" write-tree)"
+next="$(git commit-tree "$tree" -p "$prev" -p "$upstream_ref" \
+  -m "chore(sync): upstream ${upstream_sha}, rebranded")"
+git branch -f upstream-rebranded "$next"
+
+branch="${SYNC_BRANCH:-sync/$(date +%Y-%m-%d)}"
+if git show-ref --verify --quiet "refs/heads/$branch"; then
+  echo "Branch $branch already exists (it may hold resolved conflicts); finish it or delete it, or set SYNC_BRANCH." >&2
+  exit 1
+fi
+git checkout -b "$branch" "$base_ref"
+if git merge --no-ff upstream-rebranded -m "merge: sync upstream Agent Reach ${upstream_sha}"; then
+  echo "Merged cleanly into ${branch}. Run the tests, then open a PR (merge commit)."
 else
-    echo ""
-    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    echo "$CHANGES file(s) have upstream changes."
-    echo ""
-    echo "To merge a specific file:"
-    echo "  cp $TMPDIR/upstream/$UPSTREAM_DIR/FILENAME.py $LOCAL_DIR/FILENAME.py"
-    echo "  sed -i 's/x_reader\\.fetchers/autoresearch.channels/g' $LOCAL_DIR/FILENAME.py"
-    echo ""
-    echo "Then review changes, run tests, and commit."
+  echo "Conflicts in ${branch}; resolve them, run the tests, commit, then open a PR." >&2
+  exit 1
 fi

@@ -1,64 +1,123 @@
 # -*- coding: utf-8 -*-
 """
-Channel base class — platform availability checking.
+Channel base class.
 
-Each channel represents a platform (YouTube, Twitter, GitHub, etc.)
-and provides:
-  - can_handle(url) → does this URL belong to this platform?
-  - check(config) → is the upstream tool installed and configured?
-
-After installation, agents call upstream tools directly.
+Each channel represents a platform (YouTube, GitHub, V2EX, ...) and declares:
+  - can_handle(url) → does this URL belong to this platform? (used by `read`)
+  - level → "default" / "optional" / "experimental"
+  - actions → unified actions (`autoresearch <channel> <action>`), each with an
+    ordered list of (backend label, method name); the dispatcher tries them in
+    order and falls back on retryable errors.
+  - tools / prereqs / session / login_* → what `add`, `login` and `doctor` need.
 """
 
-import shutil
 from abc import ABC, abstractmethod
-from typing import List, Tuple
+from dataclasses import dataclass
+from typing import Dict, List, Optional, Tuple
+
+
+@dataclass(frozen=True)
+class Param:
+    """One argument of a unified action."""
+
+    name: str
+    help: str
+    required: bool = True
+    type: type = str
+    default: object = None
+
+
+@dataclass(frozen=True)
+class Action:
+    """A unified action (`autoresearch <channel> <action>`).
+
+    `backends` is ordered: (backend label, channel method name). The
+    dispatcher tries them in order and falls back on retryable errors.
+    `live_test` holds params for `autoresearch check`; a backend passes when
+    the call succeeds and returns at least one item.
+    """
+
+    name: str
+    help: str
+    params: Tuple[Param, ...]
+    backends: Tuple[Tuple[str, str], ...]
+    live_test: Optional[Dict[str, object]] = None
+    #: Default timeout in seconds for slow actions (e.g. transcription); None = global default.
+    timeout: Optional[float] = None
+    #: Public URL scopes tried through the existing Web channel before site tools.
+    #: Search results/page text are labelled separately from authenticated site data.
+    public_web: Tuple[str, ...] = ()
 
 
 class Channel(ABC):
     """Base class for all channels."""
 
     name: str = ""                    # e.g. "youtube"
-    description: str = ""             # e.g. "YouTube videos and subtitles"
-    backends: List[str] = []          # e.g. ["yt-dlp"] — what upstream tool is used
-    tier: int = 0                     # 0=zero-config, 1=needs free key, 2=needs setup
-    searchable: bool = False          # does this channel feed the `research` fan-out?
+    description: str = ""             # e.g. "YouTube 视频和字幕"
+
+    #: "default" / "optional" / "experimental".
+    level: str = ""
+    #: Unified actions this channel exposes.
+    actions: Tuple[Action, ...] = ()
+    #: Tool whose login lives in ~/.autoresearch/sessions/<session>/ ("" = none).
+    session: str = ""
+    #: Interactive command the user runs to log in (run with HOME = session dir).
+    login_argv: Tuple[str, ...] = ()
+    #: Directories under the real home where the tool used to keep its login,
+    #: copied into the session only when the user asks (`login --import-existing`).
+    legacy_state: Tuple[str, ...] = ()
+    #: Page the user logs in on, opened in the autoresearch browser by `autoresearch login`.
+    #: A login_url makes the channel need Chrome (installed by `add` when missing).
+    login_url: str = ""
+    #: Cookie domains `autoresearch remove` clears in the autoresearch browser
+    #: (empty = the login_url host without "www.").
+    domains: Tuple[str, ...] = ()
+    #: Upstream tools (keys of runtime.tools.TOOLS) `autoresearch add` installs.
+    tools: Tuple[str, ...] = ()
+    #: Machine prerequisites (node, uv, ffmpeg, chrome; keys of runtime.tools.TOOLS)
+    #: that `autoresearch add` installs when the machine has none.
+    prereqs: Tuple[str, ...] = ()
+    #: Config keys `autoresearch logout` clears.
+    logout_keys: Tuple[str, ...] = ()
+    #: `autoresearch configure` key the user must provide before the channel works ("" = none).
+    needs_key: str = ""
+    #: Run login_argv / tool calls with HOME = the session dir. False when the tool
+    #: takes an explicit path instead (login_argv may use the `{session}` placeholder).
+    session_home: bool = True
+
+    def setup_problems(self) -> List[str]:
+        """What still blocks this channel after its tools are installed (keys, browser...)."""
+        return []
+
+    def validate_params(self, action: str, params: dict) -> None:
+        """Reject site-specific invalid input before installation or session setup."""
+
+    def on_add(self) -> None:
+        """Extra setup after tools are installed (e.g. register an MCP server)."""
+
+    def on_remove(self) -> None:
+        """Undo on_add."""
+
+    def sync_login(self) -> Optional[dict]:
+        """Pull login state from the autoresearch browser after the user logged in there.
+
+        Return a result dict, or None to fall back to running `login_argv`.
+        """
+        return None
+
+    def recover_login(self, timeout: float) -> bool:
+        """Last resort when the native login exits 0 but saved no credential.
+
+        Upstream CLIs occasionally report a completed login and still write an
+        empty credential file. Channels that can rebuild one from the local
+        browser session return True after doing so; everyone else stays False.
+        """
+        return False
+
+    #: Explanation shown when the native login claims success but saved nothing.
+    login_upstream_hint: str = ""
 
     @abstractmethod
     def can_handle(self, url: str) -> bool:
         """Check if this channel can handle this URL."""
         ...
-
-    def search(self, query: str, limit: int = 5) -> List[dict]:
-        """Query this channel and return rows for the `research` fan-out.
-
-        Each row is a dict with ``source``/``title``/``url``/``snippet``/``date``.
-        Channels that support query search override this and set ``searchable = True``;
-        `research` resolves its adapters from these methods (single source of truth).
-        Network/parse/CLI errors should propagate — the orchestrator turns them into
-        per-channel partial failures. The default is not searchable.
-        """
-        raise NotImplementedError(f"{self.name or type(self).__name__} does not support search")
-
-    def check(self, config=None, offline: bool = False) -> Tuple[str, str]:
-        """
-        Check if this channel's upstream tool is available.
-        Returns (status, message) where status is 'ok'/'warn'/'off'/'error'.
-
-        ``offline=True`` asks channels that perform a network liveness probe to skip
-        it and report install/config status only. Channels with no network probe
-        ignore the flag.
-        """
-        return "ok", f"{', '.join(self.backends) if self.backends else 'built-in'}"
-
-    def fix(self, config=None) -> Tuple[bool, str]:
-        """
-        Attempt to auto-fix this channel's setup (driven by `doctor --fix`).
-
-        Returns ``(changed, message)``. ``changed`` is True when this call mutated
-        something (wrote a config, added an entry). A non-empty ``message`` with
-        ``changed=False`` is an actionable manual hint (e.g. "install X first").
-        ``("", False)`` means nothing to do / not auto-fixable. The default is a
-        no-op; channels with a known automatic fix override this.
-        """
-        return False, ""

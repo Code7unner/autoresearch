@@ -1,0 +1,42 @@
+[
+  {
+    "title": "pgvector/pgvector: Open-source vector similarity search for Postgres",
+    "url": "https://github.com/pgvector/pgvector",
+    "author": null,
+    "published_at": "2021-04-20T21:13:52.000Z",
+    "text": null,
+    "raw": null
+  },
+  {
+    "title": "Enable and use pgvector in Azure Database for PostgreSQL",
+    "url": "https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgvector",
+    "author": null,
+    "published_at": "2025-12-22T00:00:00.000Z",
+    "text": null,
+    "raw": null
+  },
+  {
+    "title": "Supabase Vector",
+    "url": "https://supabase.com/vector",
+    "author": null,
+    "published_at": "N/A",
+    "text": null,
+    "raw": null
+  },
+  {
+    "title": "The Postgres Vector database and AI Toolkit - Supabase",
+    "url": "https://supabase.com/modules/vector",
+    "author": null,
+    "published_at": "N/A",
+    "text": null,
+    "raw": null
+  },
+  {
+    "title": "vector: Open-source vector similarity search for Postgres / PostgreSQL Extension Network",
+    "url": "https://pgxn.org/dist/vector",
+    "author": null,
+    "published_at": "N/A",
+    "text": null,
+    "raw": null
+  }
+]

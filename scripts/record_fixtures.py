@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Record real per-channel search outputs into tests/eval/fixtures/ (run once).
+"""Record real per-channel search items into tests/eval/fixtures/ (run on demand).
 
-For each benchmark question and each live adapter, calls the real upstream tool and
-saves the normalized rows as a fixture. This makes the deterministic eval reflect
-*real* coverage; the build loop then optimizes code against frozen-but-real data.
+For each benchmark question and channel, runs the channel's real `search` action
+through the dispatcher and saves the returned items (raw upstream data dropped) as
+a fixture. The deterministic eval then reflects *real* coverage while the build loop
+optimizes code against frozen-but-real data.
 
-Re-run when you want to refresh the cassettes. Usage:
-    python scripts/record_fixtures.py [--limit 5] [--channels hackernews,github,exa]
+Usage:
+    python scripts/record_fixtures.py [--limit 5] [--channels hackernews,github,web]
 """
 
 import json
@@ -16,7 +17,7 @@ import sys
 
 import yaml
 
-from autoresearch.adapters import SEARCH_ADAPTERS
+from autoresearch.research import DEFAULT_CHANNELS, build_runners
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _EVAL = os.path.join(_ROOT, "tests", "eval")
@@ -33,28 +34,29 @@ def _arg(flag, default):
 def main():
     limit = int(_arg("--limit", "5"))
     only = _arg("--channels", "")
-    channels = [c.strip() for c in only.split(",") if c.strip()] or list(SEARCH_ADAPTERS)
+    channels = [c.strip() for c in only.split(",") if c.strip()] or list(DEFAULT_CHANNELS)
+    runners = build_runners(channels)
 
     with open(_QUESTIONS, encoding="utf-8") as fh:
         questions = yaml.safe_load(fh)
 
     for q in questions:
         qid, query = q["id"], q["query"]
-        for channel in channels:
-            fn = SEARCH_ADAPTERS.get(channel)
-            if not fn:
+        for channel, run in runners.items():
+            env = run(query, limit, 45.0)
+            if not env.get("ok"):
+                err = env.get("error") or {}
+                # Keep the existing fixture: a transient failure is not real coverage.
+                print(f"  {qid:16} {channel:16} -> ERROR {err.get('code')}: {err.get('message')} (fixture kept)")
                 continue
-            try:
-                rows = fn(query, limit)
-                status = f"{len(rows)} rows"
-            except Exception as exc:
-                rows = []
-                status = f"ERROR {type(exc).__name__}: {exc}"
+            items = [{**item, "raw": None} for item in env.get("items") or []]
+            status = f"{len(items)} items via {env.get('backend')}"
             outdir = os.path.join(_FIXTURES, channel)
             os.makedirs(outdir, exist_ok=True)
             with open(os.path.join(outdir, f"{qid}.json"), "w", encoding="utf-8") as fh:
-                json.dump(rows, fh, ensure_ascii=False, indent=2)
-            print(f"  {qid:12} {channel:12} -> {status}")
+                json.dump(items, fh, ensure_ascii=False, indent=2)
+                fh.write("\n")
+            print(f"  {qid:16} {channel:16} -> {status}")
 
 
 if __name__ == "__main__":

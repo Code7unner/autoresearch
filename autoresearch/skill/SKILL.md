@@ -1,373 +1,121 @@
 ---
 name: autoresearch
 description: >
-  Give your AI agent eyes to see the entire internet.
-  Search and read 23 platforms: Twitter/X, Reddit, Hacker News, YouTube, GitHub, Bilibili,
-  XiaoHongShu, Douyin, TikTok, Weibo, WeChat Articles, Xiaoyuzhou Podcast, LinkedIn,
-  V2EX, Xueqiu, arXiv, Stack Overflow, Wikipedia, Semantic Scholar, PubMed,
-  RSS, Exa web search, and any web page.
-  Zero config for 8 channels. Use when the user asks to search, read, or interact
-  on any supported platform, shares a URL, or asks to search the web.
-  Triggers: "search twitter", "search xiaohongshu", "watch this video",
-  "search the web", "look this up", "research", "youtube transcript",
-  "search reddit", "hacker news", "hn", "ycombinator", "read this link", "bilibili", "douyin video",
-  "wechat article", "wechat official account", "weibo", "V2EX",
-  "xiaoyuzhou", "podcast", "xueqiu", "stock quote",
-  "install autoresearch".
+  只读读取各平台内容：搜索、读帖、看评论、取字幕、查行情和职位。
+  Use when 用户提到或贴出链接：小红书/xiaohongshu、B站/bilibili、Twitter/X、Reddit、
+  YouTube（字幕、转录）、GitHub、V2EX、雪球/股票行情、LinkedIn/Boss直聘 职位、
+  Instagram、Facebook、小宇宙播客、Hacker News、arXiv、Semantic Scholar、PubMed、Stack Overflow、
+  Wikipedia、TikTok；或要就一个主题同时查多个来源；或说"帮我搜/看看/读一下这个链接"而自带网页搜索/读取不可用、失败或拿不到正文；
+  或要安装、加上/去掉某个平台、登录/退出、看状态、更新、卸载 autoresearch。
+  不做：发帖、评论、点赞、私信等任何写操作；不替用户登录、不索要密码。
+  公开内容优先用 Agent 自带工具，Reach 补缺口。
 metadata:
-  openclaw:
-    homepage: https://github.com/Code7unner/autoresearch
+  homepage: https://github.com/Code7unner/autoresearch
+  version: "{{VERSION}}"
 ---
 
-# autoresearch — Usage Guide
+# autoresearch
 
-Upstream tools for 23 platforms. Call them directly.
+一个命令读所有平台：`autoresearch`。只读，默认输出一行 JSON。
 
-Run `autoresearch doctor` to check which channels are available.
+## 选路
 
-## ⚠️ Workspace Rules
-
-**Never create files in the agent workspace.** Use `/tmp/` for temporary output and `~/.autoresearch/` for persistent data.
-
-## Web — Any URL
-
-```bash
-curl -s "https://r.jina.ai/URL"
-```
-
-## Web Search (Exa)
+1. **先看是否已挂载 autoresearch MCP**：动手前先检查当前会话工具列表中是否已有 `autoresearch` MCP 工具（如 `search`、`read`、`creator_inspect`、`people_resolve`、`trend_scan` 等）。
+2. **已挂载 MCP 且覆盖目标平台 → 直接走 MCP**：直接调用对应 MCP 工具，**不要**声明"用 autoresearch skill"，也**不要**再去读取 `references/*.md` 或运行本地 `autoresearch` / `opencli` 终端命令。
+3. **未安装 MCP，或目标本地渠道/私有会话不在 MCP 覆盖内 → 走本地 skill**：先说一句"用 autoresearch skill（X 渠道）"（本 skill 被调用后全程有效，以下规则一直适用），再按下列规则执行：
+   - 公开内容先用你自带的搜索/读取工具（可加 `site:域名`）。正文、评论、字幕分别核对是否已拿到；够了就直接回答，不装渠道、不登录。
+   - 自带工具不可用、结果缺了用户要的部分、或用户要的是渠道声明的站内动作时，再用 Reach。不确定有哪些动作和参数先跑 `autoresearch channels`。
+   - 渠道已经加上（默认渠道或 `add` 过）时，搜索/阅读直接走该站工具；还没加的渠道，搜索/阅读先试免登录公开网页，结果里 `backend: public-web` 标明来源。`--backend public-web` 只查公开网页；`--backend <后端>` 指定站内工具。
+   - 平台名或链接只用来认出来源，不自动触发安装或登录。
+   - 摘要、页面壳、评论计数、字幕轨道列表不等于正文、评论或字幕本身，要分别说明。用户跳过登录时，已拿到的公开结果照样交付。
 
 ```bash
-mcporter call 'exa.web_search_exa(query: "query", numResults: 5)'
-mcporter call 'exa.get_code_context_exa(query: "code question", tokensNum: 3000)'
+autoresearch channels                      # 每个渠道的动作和参数
+autoresearch <渠道> <动作> [参数]          # 例：autoresearch xiaohongshu search "咖啡" --limit 5
+autoresearch read <链接>                   # 按链接自动选渠道
 ```
 
-## Multi-source research (fan-out)
+## 多来源调研
+
+用户要调研一个主题（对比来源、看看大家怎么说、同时找论文、仓库和讨论）时，用一次 fan-out，不要逐个渠道搜：
 
 ```bash
-autoresearch research "your question" -n 5                  # fan out across the ACTIVE searchable channels
-autoresearch research "your question" --channels hackernews,github,exa_search,twitter
+autoresearch research "<关键词>"                                  # 默认公开渠道
+autoresearch research "<关键词>" --channels hackernews,arxiv,reddit --limit 8
 ```
 
-Fans the query across searchable channels concurrently and returns grouped,
-deduped JSON: `{query, results: {channel: [{source, title, url, snippet, date}]},
-_meta: {channels_queried, channels_skipped, channels_unknown, errors}}`. Each channel
-is queried through its own `search()` (single source of truth — the same upstream tool
-used elsewhere), so result keys are channel names (`exa_search`, not `exa` — though
-`--channels exa` is accepted as an alias).
-
-- **Default** (no `--channels`): queries only the channels `doctor` reports active;
-  searchable-but-inactive channels are listed in `_meta.channels_skipped` (not errored).
-- **`--channels`**: runs exactly the names you give (active or not). Names that aren't
-  searchable channels — a real but non-searchable channel like `reddit`, or a typo —
-  are reported in `_meta.channels_unknown`.
-- A slow/failed channel is recorded in `_meta.errors` and never blocks the others.
-- Currently searchable: `hackernews`, `github`, `exa_search`, `twitter`, `reddit`
-  (needs `rdt login`), `youtube`, `arxiv`, `stackoverflow`, `wikipedia`,
-  `semanticscholar`, `pubmed`.
-
-> Glue-only: `research` **gathers and dedupes** — it does NOT synthesize. You (the
-> agent) read the cited JSON and write the answer. No LLM, no API key. Use this when
-> the user wants to "research X", "see what people are saying about X", or compare
-> sources across platforms.
-
-## Twitter/X (twitter-cli)
-
-```bash
-twitter search "query" -n 10               # search
-twitter tweet URL_OR_ID                    # read a tweet + its replies (the "thread")
-twitter user-posts @username -n 20         # user timeline
-twitter article URL_OR_ID                  # read a Twitter Article
-```
-
-> The installed binary is `twitter` (twitter-cli). Add `-c` for compact, LLM-friendly
-> output, e.g. `twitter -c search "query" -n 10`. If you instead have the optional
-> `bird` CLI (`@steipete/bird`), autoresearch also detects and uses it as a fallback.
-
-## YouTube (yt-dlp)
-
-```bash
-yt-dlp --dump-json "URL"                     # video metadata
-yt-dlp --write-sub --write-auto-sub --sub-lang "zh-Hans,zh,en" --skip-download -o "/tmp/%(id)s" "URL"
-                                             # download subtitles, then read the .vtt file
-yt-dlp --dump-json "ytsearch5:query"         # search
-```
-
-## Bilibili (yt-dlp)
-
-```bash
-yt-dlp --dump-json "https://www.bilibili.com/video/BVxxx"
-yt-dlp --write-sub --write-auto-sub --sub-lang "zh-Hans,zh,en" --convert-subs vtt --skip-download -o "/tmp/%(id)s" "URL"
-```
-
-> Server IPs may get 412. Use `--cookies-from-browser chrome` or configure a proxy.
-
-## Reddit
-
-```bash
-curl -s "https://www.reddit.com/r/SUBREDDIT/hot.json?limit=10" -H "User-Agent: autoresearch/1.0"
-curl -s "https://www.reddit.com/search.json?q=QUERY&limit=10" -H "User-Agent: autoresearch/1.0"
-```
-
-> Server IPs may get 403. Search via Exa instead, or configure a proxy.
-
-## Hacker News (public Algolia API)
-
-```bash
-# Search stories
-curl -s "http://hn.algolia.com/api/v1/search?query=QUERY&tags=story" | autoresearch format hn
-# Read a story + comment thread (item id from https://news.ycombinator.com/item?id=ID)
-curl -s "http://hn.algolia.com/api/v1/items/ITEM_ID" | autoresearch format hn
-```
-
-> No auth required. `autoresearch format hn` strips noise and truncates huge
-> threads (top 30 comments, depth ≤3) to keep token usage low.
-
-## GitHub (gh CLI)
-
-```bash
-gh search repos "query" --sort stars --limit 10
-gh repo view owner/repo
-gh search code "query" --language python
-gh issue list -R owner/repo --state open
-gh issue view 123 -R owner/repo
-```
-
-## XiaoHongShu (mcporter)
-
-```bash
-mcporter call 'xiaohongshu.search_feeds(keyword: "query")'
-mcporter call 'xiaohongshu.get_feed_detail(feed_id: "xxx", xsec_token: "yyy")'
-mcporter call 'xiaohongshu.get_feed_detail(feed_id: "xxx", xsec_token: "yyy", load_all_comments: true)'
-mcporter call 'xiaohongshu.publish_content(title: "Title", content: "Body text", images: ["/path/img.jpg"], tags: ["tag"])'
-```
-
-> Requires login. Use Cookie-Editor to import cookies.
-
-> **Tip: Clean bloated output.** The XHS API returns large JSON with many unused fields.
-> Pipe through the formatter to save context:
-> ```bash
-> mcporter call 'xiaohongshu.search_feeds(keyword: "query")' | autoresearch format xhs
-> ```
-> This keeps only: title, content, author, engagement counts, image URLs, and tags.
+- 默认渠道都不需要登录：web、github、youtube、hackernews、arxiv、stackoverflow、wikipedia、semanticscholar、pubmed。`--channels` 可指定任何带普通 search 的渠道（登录渠道加上后也可以）。
+- `results.<渠道>` 是去重后的条目，字段同其他命令；`meta.channels.<渠道>.error` 说明失败原因（`code` / `hint`）；`meta.channels_skipped` 是被跳过的默认渠道及原因；`meta.channels_empty` 是跑了但没结果的渠道。
+- autoresearch 不做总结。先读条目，对最相关的再用 `autoresearch read <url>`，然后自己写答案并附上链接。
+- arXiv、PubMed、Stack Overflow 是关键词接口，短关键词比长问句效果好；判定"没有结果"前先换个说法。
 
-## Douyin (mcporter)
+## 结果与错误
 
-```bash
-mcporter call 'douyin.parse_douyin_video_info(share_link: "https://v.douyin.com/xxx/")'
-mcporter call 'douyin.get_douyin_download_link(share_link: "https://v.douyin.com/xxx/")'
-```
+- `ok: true` → 内容在 `items`，每条有 `title / url / author / published_at / text`，原始数据在 `raw`。
+- `ok: false` → 看 `error.code`，照 `error.hint` 做：
 
-> No login needed.
+| error.code | 怎么办 |
+|---|---|
+| `NEED_SETUP` | 缺依赖或密钥。按提示 `autoresearch add <渠道>`；要密钥时请用户本人提供，再 `autoresearch configure <key>` |
+| `NEED_LOGIN` | 保留已有结果，告诉用户需要登录；`autoresearch login <渠道>` 打开浏览器，由用户本人登录，你绝不代登、不要密码 |
+| `UPSTREAM_BROKEN` | 这个平台暂时有问题，`message` 是出错时的原话。用平台名告诉用户哪个平台暂时用不了、大概是什么原因，不说工具名；原话说明工具过时，才在用户同意后跑一次 `autoresearch update`；不循环重试 |
+| `TIMEOUT` | 看失败阶段和渠道状态（`autoresearch doctor --text`）；不反复重试、不反复开窗 |
+| `RATE_LIMITED` | 平台限流，Reach 已暂停该渠道；按 `retry_after_seconds` 等，不换后端 |
+| `PLATFORM_BLOCKED` | 平台要求验证（验证码/风控）。停下，请用户在官方页面处理；不换账号、不换后端 |
+| `BUSY` | 排队等了 2 分钟浏览器仍然满，或用户正开着登录窗口。过一会儿、或等用户说登好了再试；不关窗口、不切换配置 |
+| `NOT_FOUND` | 内容不存在，核对链接或 ID |
+| `BAD_INPUT` | 参数不对，跑 `autoresearch channels` 看用法 |
 
-## TikTok (yt-dlp)
+遇到 `PLATFORM_BLOCKED`、`RATE_LIMITED`、`NEED_LOGIN`、`BUSY` 就停止本次尝试，不换账号、后端或浏览器反复请求。网络失败或某台机器的失败不能说成"平台必须登录"。
 
-```bash
-yt-dlp --dump-json "https://www.tiktok.com/@user/video/ID"   # video metadata
-yt-dlp --write-sub --write-auto-sub --skip-download -o "/tmp/%(id)s" "URL"
-                                                             # subtitles, then read the .vtt
-yt-dlp --flat-playlist -J "https://www.tiktok.com/@username"  # a user's recent videos
-```
+## 登录与专用浏览器
 
-> Read-only: yt-dlp has no working TikTok keyword search (`tiktok:tag` is broken
-> upstream), so TikTok does not join `autoresearch research`. Share a video/profile
-> URL and read it directly. Some videos are region-gated — configure a proxy or
-> `--cookies-from-browser chrome` if a fetch fails.
+所有浏览器渠道共用一个专用浏览器（优先 CloakBrowser，装不上时用本机 Chrome），默认无头不弹窗，闲置 10 分钟自动关闭，下次调用自动重开。可以并行调用（包括子代理同时查）：同一平台最多同时 2 条，所有平台合计 4 条，多出来的自动排队；同一平台的两次搜索之间至少隔 10 秒。
 
-## WeChat Articles
+第一次用某个网站时，如果用户的 Chrome 已连接 OpenCLI 扩展，程序会把该站登录自动复制一次到专用浏览器，之后一直复用；只复制该站，不动原浏览器。登录失效或没有可复制的来源时，才请用户本人 `autoresearch login <渠道>`。刷新、选来源、退出等细节见 [会话与专用浏览器](references/sessions.md)：用户要登录、退出、换账号，或遇到 `NEED_LOGIN` 时读它。
 
-**Search** (`miku_ai`):
-```bash
-# miku_ai is installed inside the autoresearch Python environment.
-# Use the same interpreter that runs autoresearch (handles pipx / venv installs):
-AGENT_REACH_PYTHON=$(python3 -c "import autoresearch, sys; print(sys.executable)" 2>/dev/null || echo python3)
-$AGENT_REACH_PYTHON -c "
-import asyncio
-from miku_ai import get_wexin_article
-async def s():
-    for a in await get_wexin_article('query', 5):
-        print(f'{a[\"title\"]} | {a[\"url\"]}')
-asyncio.run(s())
-"
-```
+## 平台注意
 
-**Read** (Camoufox — bypasses WeChat anti-bot):
-```bash
-cd ~/.autoresearch/tools/wechat-article-for-ai && python3 main.py "https://mp.weixin.qq.com/s/ARTICLE_ID"
-```
+- 小红书 read 只返回文字描述，不要声称看懂了图片或视频。
+- Boss 直聘搜索结果 `salary_encoded=true` 时绝不猜薪资数字；read 职位链接拿详情里的可读薪资。
+- 各平台公开能做什么、Reach 补什么，见 [能力边界](references/capabilities.md)：用户问"能查什么/查得全吗"或要判断结果完整度时读它。
 
-> WeChat articles cannot be read with Jina Reader or curl. Use Camoufox.
+## 渠道
 
-## Weibo (mcporter)
+{{CHANNEL_TABLE}}
 
-```bash
-# Trending topics
-mcporter call 'weibo.get_trendings(limit: 20)'
+`default` 是默认安装的渠道，也可以去掉，去掉后更新不会加回来。`login` 列是认证入口，不是查公开内容的前提。
 
-# Search users
-mcporter call 'weibo.search_users(keyword: "Lei Jun", limit: 10)'
+## 安装完成时
 
-# Get a user profile
-mcporter call 'weibo.get_profile(uid: "1195230310")'
+`autoresearch setup` 后，把 `result.installation_report.markdown` 原样展示给用户，不增删、不重排、不自己补问候或表格；报告由程序生成。
 
-# Get a user's feed
-mcporter call 'weibo.get_feeds(uid: "1195230310", limit: 20)'
+## 用户要管理 autoresearch 时
 
-# Get a user's hot posts
-mcporter call 'weibo.get_hot_feeds(uid: "1195230310", limit: 10)'
+| 用户说 | 你运行 |
+|---|---|
+| 加上某个平台 | `autoresearch add <渠道>`，依赖自动装好；只告诉用户他必须做的事（登录或提供密钥） |
+| 去掉某个平台 | `autoresearch remove <渠道>` |
+| 登录 / 登录过期 | `autoresearch login <渠道>`，由用户本人在打开的窗口里登录 |
+| 退出登录 | `autoresearch logout <渠道>` |
+| 看看状态 / 哪些能用 | `autoresearch doctor --text`；要实测跑 `autoresearch check <渠道> --text` |
+| 升级 / 更新 | `autoresearch update` |
+| 卸载 | 先 `autoresearch uninstall --dry-run` 给用户看，确认后 `autoresearch uninstall` |
+| 让另一个 AI 也能用 | `autoresearch skill link <那个 AI 的 skill 目录>`；`autoresearch skill` 查看现在放在哪 |
+| 某个 AI 不要用户级的 skill（比如只按项目注册） | `autoresearch skill unlink <那个 AI 的 skill 目录>`；之后 setup 和 update 不再放回去 |
 
-# Search post content
-mcporter call 'weibo.search_content(keyword: "artificial intelligence", limit: 20)'
+故障排查、浏览器维护和卸载细节见 [维护说明](references/maintenance.md)：更新失败、浏览器起不来或要卸载时读它。
 
-# Search topics
-mcporter call 'weibo.search_topics(keyword: "AI", limit: 10)'
+## 有新版本时
 
-# Get post comments
-mcporter call 'weibo.get_comments(mid: "5099916367123456", limit: 50)'
+结果里出现 `meta.update` 就说明有新版本。每次对话只提一次，用用户的语言、大白话：
 
-# Get fans
-mcporter call 'weibo.get_fans(uid: "1195230310", limit: 20)'
+1. 告诉用户有新版本（`meta.update.latest`）。
+2. 从 `meta.update.notes` 挑 1 到 3 个要点说清改了什么。
+3. 问要不要更新；用户同意后才跑 `autoresearch update`。
 
-# Get followings
-mcporter call 'weibo.get_followers(uid: "1195230310", limit: 20)'
-```
+## 红线
 
-> Zero config. No login needed. Uses the mobile API with auto-generated visitor cookies.
-
-## Xiaoyuzhou Podcast (groq-whisper + ffmpeg)
-
-```bash
-# Transcribe a single podcast episode (outputs text to /tmp/)
-~/.autoresearch/tools/xiaoyuzhou/transcribe.sh "https://www.xiaoyuzhoufm.com/episode/EPISODE_ID"
-```
-
-> Requires `ffmpeg` and a Groq API key (free).
-> Configure the key with `autoresearch configure groq-key YOUR_KEY`.
-> On first run, install the tools with `autoresearch install --env=auto`.
-> Run `autoresearch doctor` to check status.
-> Output Markdown files are saved to `/tmp/` by default.
-
-## LinkedIn (mcporter)
-
-```bash
-mcporter call 'linkedin.get_person_profile(linkedin_url: "https://linkedin.com/in/username")'
-mcporter call 'linkedin.search_people(keyword: "AI engineer", limit: 10)'
-```
-
-Fallback: `curl -s "https://r.jina.ai/https://linkedin.com/in/username"`
-
-## V2EX (public API)
-
-```bash
-# Hot topics
-curl -s "https://www.v2ex.com/api/topics/hot.json" -H "User-Agent: autoresearch/1.0"
-
-# Topics in a node (node_name examples: python, tech, jobs, qna)
-curl -s "https://www.v2ex.com/api/topics/show.json?node_name=python&page=1" -H "User-Agent: autoresearch/1.0"
-
-# Topic details (extract topic_id from URLs like https://www.v2ex.com/t/1234567)
-curl -s "https://www.v2ex.com/api/topics/show.json?id=TOPIC_ID" -H "User-Agent: autoresearch/1.0"
-
-# Topic replies
-curl -s "https://www.v2ex.com/api/replies/show.json?topic_id=TOPIC_ID&page=1" -H "User-Agent: autoresearch/1.0"
-
-# User profile
-curl -s "https://www.v2ex.com/api/members/show.json?username=USERNAME" -H "User-Agent: autoresearch/1.0"
-```
-
-Python example (`V2EXChannel`):
-
-```python
-from autoresearch.channels.v2ex import V2EXChannel
-
-ch = V2EXChannel()
-
-# Get hot topics (default 20 items)
-# Returned fields: id, title, url, replies, node_name, node_title, content(first 200 chars), created
-topics = ch.get_hot_topics(limit=10)
-for t in topics:
-    print(f"[{t['node_title']}] {t['title']} ({t['replies']} replies) {t['url']}")
-    print(f"  id={t['id']} created={t['created']}")
-
-# Get latest topics for a specific node
-# Returned fields: id, title, url, replies, node_name, node_title, content(first 200 chars), created
-node_topics = ch.get_node_topics("python", limit=5)
-for t in node_topics:
-    print(t["id"], t["title"], t["url"])
-
-# Get one topic plus replies
-# Returned fields: id, title, url, content, replies_count, node_name, node_title,
-#                  author, created, replies (list of {author, content, created})
-topic = ch.get_topic(1234567)
-print(topic["title"], "—", topic["author"])
-for r in topic["replies"]:
-    print(f"  {r['author']}: {r['content'][:80]}")
-
-# Get user info
-# Returned fields: id, username, url, website, twitter, psn, github, btc, location, bio, avatar, created
-user = ch.get_user("Livid")
-print(user["username"], user["bio"], user["github"])
-
-# Search (not supported by the public V2EX API; returns guidance instead)
-result = ch.search("asyncio")
-print(result[0]["error"])  # Use built-in site search or the Exa channel instead
-```
-
-> No auth required. Results are public JSON. V2EX node names are listed at https://www.v2ex.com/planes
-
-## Xueqiu (public API)
-
-```python
-from autoresearch.channels.xueqiu import XueqiuChannel
-
-ch = XueqiuChannel()
-
-# Get stock quotes (symbol examples: SH600519 mainland China, SZ000858 Shenzhen, AAPL US, 00700 HK)
-# Returned fields: symbol, name, current, percent, chg, high, low, open, last_close,
-#                  volume, amount, market_capital, turnover_rate, pe_ttm, timestamp
-quote = ch.get_stock_quote("AAPL")
-print(f"{quote['name']} ({quote['symbol']}): {quote['current']} ({quote['percent']}%)")
-
-# Search stocks
-# Returned fields: symbol, name, exchange
-stocks = ch.search_stock("Apple", limit=5)
-for s in stocks:
-    print(f"{s['name']} ({s['symbol']}) - {s['exchange']}")
-
-# Hot posts
-# Returned fields: id, title, text(first 200 chars), author, likes, url
-posts = ch.get_hot_posts(limit=10)
-for p in posts:
-    print(f"{p['author']}: {p['text'][:50]}... ({p['likes']} likes)")
-
-# Hot stocks (stock_type=10 popularity ranking, stock_type=12 watchlist ranking)
-# Returned fields: symbol, name, current, percent, rank
-hot = ch.get_hot_stocks(limit=10, stock_type=10)
-for s in hot:
-    print(f"#{s['rank']} {s['name']} ({s['symbol']}): {s['current']} ({s['percent']}%)")
-```
-
-> No login required. autoresearch auto-fetches session cookies, and all public APIs can be used directly.
-
-## RSS (feedparser)
-
-```python
-python3 -c "
-import feedparser
-for e in feedparser.parse('FEED_URL').entries[:5]:
-    print(f'{e.title} — {e.link}')
-"
-```
-
-## Troubleshooting
-
-- **Channel not working?** Run `autoresearch doctor` — it shows status and fix instructions. Add `--fix` (`autoresearch doctor --fix`) to auto-apply the fixable ones (yt-dlp JS runtime, Exa/mcporter entry, config-file permissions); anything needing a new install or your credentials is left as a manual hint.
-- **Session expired silently?** `doctor` probes session channels (Twitter, LinkedIn, XiaoHongShu, etc.) for liveness and lists any configured-but-dead session under "⚠ Needs attention — re-authenticate". Use `autoresearch doctor --offline` to skip the network probes and report install/config status only (fast, offline).
-- **Twitter fetch failed?** Ensure `undici` is installed: `npm install -g undici`. Configure a proxy if needed: `autoresearch configure proxy URL`.
-
-## Setting Up a Channel ("help me configure XXX")
-
-If a channel needs setup (cookies, Docker, etc.), fetch the install guide:
-https://raw.githubusercontent.com/Code7unner/autoresearch/main/docs/install.md
-
-The user only provides cookies. Everything else is your job.
+- 只读。发帖、评论、点赞、私信一律不做。
+- 不替用户登录，不索要或输出密码、Cookie 等凭据。
+- 普通查询不改依赖、不自动更新。

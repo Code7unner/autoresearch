@@ -1,121 +1,96 @@
 # -*- coding: utf-8 -*-
-"""Reddit — search and read via rdt-cli (public-clis/rdt-cli).
+"""Reddit browser actions supplement public web search and reading.
 
-NOTE: Reddit requires authentication since 2024. All API requests
-(including public subreddit reads) return HTTP 403 without a valid
-session cookie. Run `rdt login` after installation to authenticate.
+Public posts and some comments can be available through an agent's existing
+web tools without Reddit login. A blocked anonymous JSON endpoint does not
+establish a site-wide login requirement. These actions use managed browser
+sessions; request authentication only when the selected path requires it.
 """
 
-import json
-import shutil
-import subprocess
-from datetime import datetime, timezone
+from autoresearch.backends.opencli import opencli_call, opencli_items
+from autoresearch.runtime.result import BAD_INPUT, UPSTREAM_BROKEN, ReachError
 
-from autoresearch.utils.proc import raise_on_error
+from .base import Action, Channel, Param
 
-from .base import Channel
+_REDDIT_LOGIN_HINT = (
+    "Ask the user to log in to reddit.com in the autoresearch dedicated browser. Never log in on their behalf."
+)
 
-_CREDENTIAL_FILE = "~/.config/rdt-cli/credential.json"
+
+def _reddit(args, timeout: float) -> list:
+    items = opencli_items(opencli_call("reddit", list(args), timeout=timeout, login_hint=_REDDIT_LOGIN_HINT))
+    if not items:
+        raise ReachError(UPSTREAM_BROKEN, "OpenCLI finished but returned no items")
+    return items
 
 
 class RedditChannel(Channel):
     name = "reddit"
-    description = "Reddit posts and comments"
-    backends = ["rdt-cli"]
-    tier = 0
-    searchable = True
+    description = "Reddit 帖子和评论"
+
+    level = "optional"
+    login_url = "https://www.reddit.com/login/"
+    tools = ("opencli",)
+    prereqs = ("node", "chrome")
+
+    def setup_problems(self):
+        from autoresearch.runtime.browser_binding import setup_problems
+
+        return setup_problems(self.name)
+
+    actions = (
+        Action(
+            "search",
+            "Search public posts first; --backend opencli uses site search",
+            (
+                Param("query", "what to search for"),
+                Param("limit", "max results", required=False, type=int, default=5),
+            ),
+            (("opencli", "_opencli_search"),),
+            live_test={"query": "python", "limit": 2},
+            public_web=("reddit.com/r/",),
+        ),
+        Action(
+            "read",
+            "Read public page text first; --backend opencli requests the post and top comments",
+            (Param("target", "post link or id"),),
+            (("opencli", "_opencli_read"),),
+            public_web=("reddit.com/r/", "redd.it/"),
+        ),
+        Action(
+            "subreddit",
+            "Latest posts in a subreddit",
+            (
+                Param("name", "subreddit name without r/, e.g. python"),
+                Param("limit", "max posts", required=False, type=int, default=5),
+            ),
+            (("opencli", "_opencli_subreddit"),),
+            live_test={"name": "python", "limit": 2},
+        ),
+    )
 
     def can_handle(self, url: str) -> bool:
-        from urllib.parse import urlparse
+        from autoresearch.utils.url import host_matches
 
-        d = urlparse(url).netloc.lower()
-        return "reddit.com" in d or "redd.it" in d
+        return host_matches(url, "reddit.com", "redd.it")
 
-    def search(self, query: str, limit: int = 5) -> list:
-        """research rows from `rdt search` (compact JSON list of posts).
+    # ── unified entry backends ──
 
-        Needs `rdt login`; doctor reports the channel inactive until authenticated,
-        so a default research run skips it rather than erroring."""
-        # `--` ends option parsing so a query starting with `-` can't smuggle a flag.
-        out = subprocess.run(
-            ["rdt", "search", "-n", str(limit), "--compact", "--json", "--", query],
-            capture_output=True, encoding="utf-8", errors="replace", timeout=30,
-        )
-        raise_on_error(out, "rdt")
-        payload = json.loads(out.stdout or "{}")
-        posts = payload.get("data")
-        if not isinstance(posts, list):
-            posts = []
-        rows = []
-        for p in posts[:limit]:
-            permalink = p.get("permalink") or ""
-            url = (f"https://www.reddit.com{permalink}"
-                   if permalink.startswith("/") else (p.get("url") or ""))
-            ts = p.get("created_utc") or 0
-            date = (datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d")
-                    if ts else "")
-            rows.append({
-                "source": "reddit",
-                "title": p.get("title") or "",
-                "url": url,
-                "snippet": (p.get("selftext") or "")[:280],
-                "date": date,
-            })
-        return rows
+    def _opencli_search(self, *, query: str, limit: int, timeout: float) -> list:
+        return _reddit(["search", query, "--limit", str(limit)], timeout)[:limit]
 
-    def check(self, config=None, offline: bool = False):
-        rdt = shutil.which("rdt")
-        if not rdt:
-            return "off", (
-                # NOTE: do NOT pin `>=0.4.2` here — PyPI's latest is 0.4.1, so the
-                # pinned form is unsatisfiable and `pip install` fails outright. 0.4.1
-                # works for search/status; point at the source for newer builds.
-                "rdt-cli must be installed:\n"
-                "  pip install rdt-cli\n"
-                "or:\n"
-                "  uv tool install rdt-cli\n"
-                "For the newest build: https://github.com/public-clis/rdt-cli\n"
-                "After installing, run `rdt login` to log in (log in to reddit.com in your browser first)"
-            )
 
-        try:
-            r = subprocess.run(
-                [rdt, "status", "--json"],
-                capture_output=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=10,
-            )
-            data = json.loads(r.stdout or "{}")
-            authenticated = data.get("data", {}).get("authenticated", False)
-            username = data.get("data", {}).get("username") or ""
+    def _opencli_read(self, *, target: str, timeout: float) -> list:
+        t = str(target).strip()
+        if not (self.can_handle(t) or t.isalnum()):
+            raise ReachError(BAD_INPUT, "target must be a reddit.com post link or post id")
+        items = _reddit(["read", t, "--limit", "20"], timeout)
+        post, comments = items[0], items[1:]
+        if comments:
+            lines = [post["text"] or ""] + [f"\n@{c['author'] or ''}: {c['text'] or ''}" for c in comments]
+            post["text"] = "\n".join(lines).strip()
+            post["raw"] = {"post": post["raw"], "comments": [c["raw"] for c in comments]}
+        return [post]
 
-            if authenticated:
-                suffix = f" (logged in: {username})" if username else ""
-                return "ok", (f"rdt-cli available{suffix} (search posts, read full text, view comments)")
-
-            return "warn", (
-                "rdt-cli installed but not logged in. Reddit has required authentication since 2024; "
-                "all requests return 403 when not logged in.\n\n"
-                "Method 1 (automatic): run `rdt login`\n"
-                "  Log in to reddit.com in your browser first, then run this command to automatically extract the Cookie.\n\n"
-                "Method 2 (manual, for when automatic extraction fails on Chrome/Edge 127+):\n"
-                "  1. Install the Cookie-Editor extension from the Chrome Web Store:\n"
-                "     https://chromewebstore.google.com/detail/cookie-editor/hlkenndednhfkekhgcdicdfddnkalmdm\n"
-                "  2. Open reddit.com in your browser (make sure you are logged in)\n"
-                "  3. Click the Cookie-Editor icon, find `reddit_session`, and copy its Value\n"
-                f"  4. Write the following into {_CREDENTIAL_FILE}:\n"
-                '     {"cookies": {"reddit_session": "<paste Value>"}, '
-                '"source": "manual", "username": "<your username>", '
-                '"modhash": null, "saved_at": 0, "last_verified_at": null}\n\n'
-                "Verify: `rdt status --json` to confirm authenticated: true"
-            )
-
-        except (ValueError, OSError, subprocess.SubprocessError) as e:
-            # ValueError covers json.JSONDecodeError; OSError covers FileNotFoundError;
-            # SubprocessError covers TimeoutExpired. Surface the failure kind so a
-            # transient post-install hiccup is debuggable rather than a generic warn.
-            return "warn", (
-                f"rdt-cli installed but status check failed ({type(e).__name__}); "
-                "run `rdt status --json` to view details (if you just installed rdt, retry once)"
-            )
+    def _opencli_subreddit(self, *, name: str, limit: int, timeout: float) -> list:
+        return _reddit(["subreddit", name.removeprefix("r/"), "--limit", str(limit)], timeout)[:limit]

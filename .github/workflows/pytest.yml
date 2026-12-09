@@ -6,11 +6,15 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         python-version: ["3.10", "3.11", "3.12", "3.13"]
+        include:
+          - os: macos-latest
+            python-version: "3.13"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,3 +32,158 @@ jobs:
       - name: Run tests
         run: |
           pytest -q
+
+      - name: Type-check
+        run: |
+          mypy autoresearch
+
+  windows-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package and test deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -c constraints.txt -e ".[dev]"
+
+      - name: Run tests
+        shell: bash
+        run: |
+          export PATH="/c/Program Files/Git/bin:/c/Program Files/Git/usr/bin:$PATH"
+          pytest -q
+
+  # Editable installs (-e) never exercise wheel packaging, so a broken wheel
+  # can pass tests and still fail every real `pip install` from source.
+  # This job builds the actual wheel and installs it into a clean venv.
+  wheel-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+
+      - name: Verify wheel has no duplicate entries and ships data files
+        run: |
+          python - <<'PY'
+          import glob, zipfile, collections
+          whl = glob.glob("dist/*.whl")[0]
+          names = zipfile.ZipFile(whl).namelist()
+          dupes = [n for n, c in collections.Counter(names).items() if c > 1]
+          assert not dupes, f"duplicate entries in wheel: {dupes}"
+          for path in (
+              "autoresearch/skill/SKILL.md",
+              "autoresearch/skill/SKILL_en.md",
+              "autoresearch/skill/references/sessions.md",
+              "autoresearch/skill/references/maintenance.md",
+              "autoresearch/skill/references/capabilities.md",
+          ):
+              assert path in names, f"{path} missing from wheel"
+          assert "autoresearch/channels/xiaoyuzhou.py" in names
+          assert "autoresearch/scripts/transcribe_xiaoyuzhou.sh" in names
+          for retired in ("autoresearch/mcp_server.py", "autoresearch/runtime/ask.py",
+                          "autoresearch/backends/cloak_worker.py", "autoresearch/runtime/opencli_compat.py"):
+              assert retired not in names, f"retired module remains in wheel: {retired}"
+          print(f"wheel OK: {len(names)} entries, no duplicates, data files present")
+          PY
+
+      - name: Smoke-install wheel into clean venv
+        run: |
+          python -m venv /tmp/smoke
+          /tmp/smoke/bin/pip install --quiet dist/*.whl
+          /tmp/smoke/bin/autoresearch version
+          cd /tmp && /tmp/smoke/bin/autoresearch channels | /tmp/smoke/bin/python -c "import json, sys; d = json.load(sys.stdin); assert d['ok'] and d['channels'], d; print(f\"channels OK: {len(d['channels'])}\")"
+          cd /tmp && /tmp/smoke/bin/python -c "import autoresearch; from importlib.resources import files; assert (files('autoresearch')/'skill'/'SKILL.md').is_file(); print('SKILL.md ships in site-packages OK')"
+
+  # autoresearch 1.x was installed with pipx. Rehearse the documented
+  # upgrade (docs/install.md, "Upgrade from 1.x") on every OS: the new copy must win on PATH,
+  # keep the old config, explain the upgrade and remove the old pipx copy.
+  upgrade-from-1-x:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    env:
+      AUTORESEARCH_NO_UPDATE_CHECK: "1"
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install 1.0.2 the way its install guide said (pipx)
+        # 1.0.2's pyproject force-includes files hatchling >= 1.26 rejects as duplicates;
+        # its users built it with an older hatchling, so pin that for the rehearsal.
+        run: |
+          echo "hatchling<1.26" > "$RUNNER_TEMP/build-constraints.txt"
+          export PIP_CONSTRAINT="$RUNNER_TEMP/build-constraints.txt" UV_BUILD_CONSTRAINT="$RUNNER_TEMP/build-constraints.txt"
+          # Ubuntu runners point pipx at a shared /opt/pipx that current pipx refuses
+          # ("Another account can change /opt/pipx/venvs"); use a per-user home, as a user's
+          # machine would. Later steps see it too, so the old-copy cleanup is checked there.
+          export PIPX_HOME="$HOME/.local/pipx" PIPX_BIN_DIR="$HOME/.local/bin"
+          echo "PIPX_HOME=$PIPX_HOME" >> "$GITHUB_ENV"
+          echo "PIPX_BIN_DIR=$PIPX_BIN_DIR" >> "$GITHUB_ENV"
+          git fetch --tags --force https://github.com/Code7unner/autoresearch.git 'refs/tags/v1.0.2:refs/tags/v1.0.2' || true
+          git worktree add ../v1x v1.0.2
+          python -m pip install --quiet pipx
+          python -m pipx install --python "$(python -c 'import sys;print(sys.executable)')" ../v1x
+          echo "$(python -m pipx environment --value PIPX_BIN_DIR)" >> "$GITHUB_PATH"
+          python - <<'PY'
+          from pathlib import Path
+          d = Path.home() / ".autoresearch"; d.mkdir(exist_ok=True)
+          (d / "config.yaml").write_text("groq_api_key: test\ntwitter_auth_token: t\nexa_api_key: k\n")
+          PY
+
+      - name: Old version is 1.x
+        run: |
+          v="$(autoresearch version)"; echo "$v"
+          echo "$v" | grep -q "v1.0"
+
+      - name: Upgrade as docs/install.md says
+        run: |
+          uv tool install --force .
+          echo "$(uv tool dir --bin)" >> "$GITHUB_PATH"
+
+      - name: New copy wins, sets up, removes the old one
+        run: |
+          v="$(autoresearch version)"; echo "$v"
+          echo "$v" | grep -q '"install_method": "uv"'
+          autoresearch setup > setup.json || true
+          python - <<'PY'
+          import json
+          d = json.loads(open("setup.json", encoding="utf-8").read().strip().split("\n")[-1])
+          r = d["result"]
+          assert r["migration"] and r["migration"]["migrated"], r.get("migration")
+          assert "twitter" in r["migration"]["suggested_channels"], r["migration"]
+          assert r["old_copies"]["removed"] and not r["old_copies"]["failed"], r["old_copies"]
+          assert "1.x" in r["installation_report"]["markdown"]
+          print("upgrade OK:", r["old_copies"])
+          PY
+          if python -m pipx list --short | grep -q autoresearch; then echo "old pipx copy still registered"; exit 1; fi
+          autoresearch version | grep -q '"install_method": "uv"'

@@ -5,8 +5,19 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+.venv/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
 .env
 .autoresearch/
 *.log
-./.claude/settings.local.json
+
+# Claude Code personal permission settings — local only, never commit
+.claude/settings.local.json
+uv.lock
+
+# autoresearch
 results.tsv
+.gstack/
+.idea/

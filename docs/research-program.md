@@ -10,8 +10,10 @@
 ## What you are building
 The `autoresearch research "<question>"` command. Read the locked design first:
 **`docs/design/research-command.md`** — it defines scope, output schema, and non-goals.
-Also read `CLAUDE.md` (authoritative project rules) and skim `autoresearch/cli.py`,
-`autoresearch/doctor.py`, `autoresearch/channels/` and `autoresearch/skill/SKILL.md`.
+Also read `CLAUDE.md` (authoritative project rules) and skim `autoresearch/research.py`,
+`autoresearch/runtime/dispatch.py`, `autoresearch/channels/` and `autoresearch/skill/SKILL_en.md`.
+Since 2.0.0 a "channel adapter" is a channel's `search` action (query + limit) and the eval
+feeds recorded v2 items (`title/url/text/published_at`) to `run_research` as runners.
 
 ## Setup (do once, with the user)
 1. **Agree on a run tag** (e.g. `jun17`). The branch `autoresearch/research-<tag>` must
@@ -60,7 +62,7 @@ status ∈ {`keep`, `discard`, `crash`}. Use `0.000` for crashes.
 On branch `autoresearch/research-<tag>`. **LOOP FOREVER:**
 1. Note current git state (branch/commit).
 2. Make ONE focused improvement. Per project rules this is **TDD**: write/extend the
-   failing test first, then implement (e.g. add one channel adapter, improve dedup,
+   failing test first, then implement (e.g. add one channel's search action, improve dedup,
    tighten the schema, add the SKILL.md section).
 3. `git commit` the change.
 4. Run gates + metric: `pytest tests/ -q` then `python scripts/eval_research.py`.
@@ -75,8 +77,8 @@ On branch `autoresearch/research-<tag>`. **LOOP FOREVER:**
 ## Never stop
 Once the loop has begun, do **not** pause to ask "should I keep going?" / "good stopping
 point?". The human may be away and expects you to work until manually stopped. If you run
-out of ideas: add another channel adapter, harden partial-failure handling, improve
-snippet quality/dedup, expand the benchmark, or read the upstream tools' `--help` for
+out of ideas: add another channel's search action, harden partial-failure handling, improve
+item text quality/dedup, expand the benchmark, or read the upstream tools' `--help` for
 better query flags. Keep going until interrupted.
 
 ## Finish (when the human stops you)

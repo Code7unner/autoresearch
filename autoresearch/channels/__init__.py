@@ -1,61 +1,60 @@
 # -*- coding: utf-8 -*-
 """
-Channel registry — lists all supported platforms for doctor checks.
+Channel registry — every platform exposed by `autoresearch <channel> <action>`.
 """
 
 from typing import List, Optional
-from .base import Channel
 
-# Import all channels
-from .web import WebChannel
-from .github import GitHubChannel
-from .twitter import TwitterChannel
-from .youtube import YouTubeChannel
-from .reddit import RedditChannel
-from .rss import RSSChannel
-from .bilibili import BilibiliChannel
-from .exa_search import ExaSearchChannel
-from .xiaohongshu import XiaoHongShuChannel
-from .douyin import DouyinChannel
-from .tiktok import TikTokChannel
-from .linkedin import LinkedInChannel
-from .wechat import WeChatChannel
-from .weibo import WeiboChannel
-from .xiaoyuzhou import XiaoyuzhouChannel
-from .v2ex import V2EXChannel
-from .xueqiu import XueqiuChannel
-from .hackernews import HackerNewsChannel
 from .arxiv import ArxivChannel
-from .stackoverflow import StackOverflowChannel
-from .wikipedia import WikipediaChannel
-from .semanticscholar import SemanticScholarChannel
+from .base import Channel
+from .bilibili import BilibiliChannel
+from .boss import BossChannel
+from .facebook import FacebookChannel
+from .github import GitHubChannel
+from .hackernews import HackerNewsChannel
+from .instagram import InstagramChannel
+from .linkedin import LinkedInChannel
 from .pubmed import PubMedChannel
-
+from .reddit import RedditChannel
+from .semanticscholar import SemanticScholarChannel
+from .stackoverflow import StackOverflowChannel
+from .tiktok import TikTokChannel
+from .twitter import TwitterChannel
+from .v2ex import V2EXChannel
+from .web import WebChannel
+from .wikipedia import WikipediaChannel
+from .xiaohongshu import XiaoHongShuChannel
+from .xiaoyuzhou import XiaoyuzhouChannel
+from .xueqiu import XueqiuChannel
+from .youtube import YouTubeChannel
 
 ALL_CHANNELS: List[Channel] = [
     GitHubChannel(),
     TwitterChannel(),
     YouTubeChannel(),
     RedditChannel(),
+    FacebookChannel(),
+    InstagramChannel(),
     BilibiliChannel(),
     XiaoHongShuChannel(),
-    DouyinChannel(),
-    TikTokChannel(),
     LinkedInChannel(),
-    WeChatChannel(),
-    WeiboChannel(),
-    XiaoyuzhouChannel(),
+    BossChannel(),
     V2EXChannel(),
     XueqiuChannel(),
+    XiaoyuzhouChannel(),
+    WebChannel(),
+]
+
+# autoresearch channels (not in upstream). Kept in their own list so
+# upstream syncs touch as little of this file as possible.
+ALL_CHANNELS += [
     HackerNewsChannel(),
     ArxivChannel(),
-    StackOverflowChannel(),
-    WikipediaChannel(),
     SemanticScholarChannel(),
     PubMedChannel(),
-    RSSChannel(),
-    ExaSearchChannel(),
-    WebChannel(),
+    StackOverflowChannel(),
+    WikipediaChannel(),
+    TikTokChannel(),
 ]
 
 
@@ -75,5 +74,6 @@ def get_all_channels() -> List[Channel]:
 __all__ = [
     "Channel",
     "ALL_CHANNELS",
-    "get_channel", "get_all_channels",
+    "get_channel",
+    "get_all_channels",
 ]

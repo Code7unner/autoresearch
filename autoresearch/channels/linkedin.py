@@ -1,65 +1,53 @@
-# -*- coding: utf-8 -*-
-"""LinkedIn — check if linkedin-scraper-mcp is available."""
+"""LinkedIn job actions through upstream OpenCLI and the shared Reach browser."""
+import re
+from urllib.parse import urlsplit
 
-import shutil
-import subprocess
-from .base import Channel
+from autoresearch.runtime.result import BAD_INPUT, ReachError
+from autoresearch.utils.url import host_matches
+
+from ._opencli_site import OpenCLISiteChannel
+from .base import Action, Param
 
 
-class LinkedInChannel(Channel):
-    name = "linkedin"
-    description = "LinkedIn professional network"
-    backends = ["linkedin-scraper-mcp", "Jina Reader"]
-    tier = 2
+class LinkedInChannel(OpenCLISiteChannel):
+    name = site = "linkedin"
+    description = "LinkedIn 职位搜索与详情"
+    domains = ("linkedin.com",)
+    login_hint = "linkedin.com"
+    login_url = "https://www.linkedin.com/login"
+    login_cookie = "li_at"
+    level = "optional"
+    actions = (
+        Action("jobs", "Search LinkedIn jobs", (
+            Param("query", "job keywords"), Param("location", "city or country", required=False),
+            Param("limit", "max results", required=False, type=int, default=5)),
+            (("opencli", "_jobs"),), live_test={"query": "python", "limit": 2}, timeout=120,
+            public_web=("linkedin.com/jobs/view/",)),
+        Action("read", "Read a LinkedIn job description", (Param("target", "full job URL"),),
+               (("opencli", "_read"),), timeout=90, public_web=("linkedin.com/jobs/view/",)),
+    )
 
-    def can_handle(self, url: str) -> bool:
-        from urllib.parse import urlparse
-        return "linkedin.com" in urlparse(url).netloc.lower()
+    def _jobs(self, *, query, location, limit, timeout):
+        args = ["search", query, "--limit", str(limit)]
+        if location:
+            args += ["--location", location]
+        return self._opencli(args, timeout)[:limit]
 
-    def check(self, config=None, offline: bool = False):
-        mcporter = shutil.which("mcporter")
-        if not mcporter:
-            return "off", (
-                "Basic content can be read via Jina Reader. Full functionality requires:\n"
-                "  pip install linkedin-scraper-mcp\n"
-                "  mcporter config add linkedin http://localhost:3000/mcp\n"
-                "  See https://github.com/stickerdaniel/linkedin-mcp-server"
-            )
-        # A configured entry alone doesn't mean the session is alive — the LinkedIn
-        # cookie expires silently. Confirm the entry, then probe the live MCP.
-        try:
-            r = subprocess.run(
-                [mcporter, "config", "list"], capture_output=True,
-                encoding="utf-8", errors="replace", timeout=5
-            )
-            if "linkedin" not in r.stdout.lower():
-                return "off", (
-                    "mcporter installed but LinkedIn MCP not configured. Run:\n"
-                    "  pip install linkedin-scraper-mcp\n"
-                    "  mcporter config add linkedin http://localhost:3000/mcp"
-                )
-        except Exception:
-            return "off", "mcporter connection error"
+    def _read(self, *, target, timeout):
+        if not host_matches(str(target), "linkedin.com"):
+            raise ReachError(BAD_INPUT, "Expected a linkedin.com job URL")
+        return self._opencli(["job-detail", self._job_url(str(target))], timeout)[:1]
 
-        if offline:
-            return "ok", "LinkedIn MCP configured (--offline: session not probed)"
+    @staticmethod
+    def _job_url(target: str) -> str:
+        if not host_matches(target, "linkedin.com"):
+            raise ReachError(BAD_INPUT, "Expected a linkedin.com job URL")
+        match = re.fullmatch(r"/jobs/view/(?:[^/]+-)?([0-9]+)/?", urlsplit(target).path)
+        if not match:
+            raise ReachError(BAD_INPUT, "Expected a LinkedIn /jobs/view/<job-id> URL")
+        # Public indexes use regional hosts and title slugs; upstream accepts IDs.
+        return "https://www.linkedin.com/jobs/view/" + match.group(1)
 
-        # Liveness probe: list the live MCP's tools. If the server isn't running
-        # or the session is dead, the tools won't load.
-        try:
-            r = subprocess.run(
-                [mcporter, "list", "linkedin"], capture_output=True,
-                encoding="utf-8", errors="replace", timeout=15
-            )
-            if r.returncode == 0 and "get_person_profile" in r.stdout:
-                return "ok", "Fully available (profile, company, job search)"
-            return "warn", (
-                "LinkedIn MCP configured but not responding — the session may have "
-                "expired or the server isn't running. Re-authenticate / restart:\n"
-                "  mcporter list linkedin   # for details"
-            )
-        except Exception:
-            return "warn", (
-                "LinkedIn MCP configured but the liveness probe failed; "
-                "re-authenticate / restart the linkedin-scraper-mcp server"
-            )
+    def validate_params(self, action, params):
+        if action == "read":
+            params["target"] = self._job_url(str(params["target"]))

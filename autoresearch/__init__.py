@@ -1,9 +1,6 @@
 # -*- coding: utf-8 -*-
-"""autoresearch — Give your AI Agent eyes to see the entire internet."""
+"""autoresearch — internet access for AI agents."""
 
-__version__ = "1.0.2"
-__author__ = "maxim cherbadzhi"
+__version__ = "2.0.0"
 
-from autoresearch.core import AutoResearch
-
-__all__ = ["AutoResearch"]
+__all__ = ["__version__"]

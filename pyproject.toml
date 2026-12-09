@@ -1,13 +1,13 @@
 [project]
 name = "autoresearch"
-version = "1.0.2"
-description = "Give your AI Agent eyes to see the entire internet. Search + Read 17 platforms."
+version = "2.0.0"
+description = "Internet access and multi-source research for AI agents: one CLI with JSON output to search and read the web, GitHub, YouTube, Hacker News, arXiv and more."
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
-authors = [{name = "maxim cherbadzhi", email = "cherbadzhimaxim@gmail.com"}]
+authors = [{name = "Code7unner"}, {name = "Neo Reid"}]
 keywords = [
-    "ai-agent", "llm-tools", "agent-infrastructure", "mcp",
+    "ai-agent", "llm-tools", "agent-infrastructure",
     "web-reader", "web-scraper", "search",
     "twitter-scraper", "reddit-scraper", "youtube-transcript",
     "bilibili", "xiaohongshu",
@@ -29,18 +29,12 @@ classifiers = [
 
 dependencies = [
     "requests>=2.28",
-    "feedparser>=6.0",
-    "python-dotenv>=1.0",
     "loguru>=0.7",
     "pyyaml>=6.0",
-    "rich>=13.0",
-    "yt-dlp>=2024.0",
+    "yt-dlp[default]==2026.8.19",
 ]
 
 [project.optional-dependencies]
-browser = ["playwright>=1.40"]
-cookies = ["browser-cookie3>=0.19"]
-all = ["playwright>=1.40", "mcp[cli]>=1.0", "browser-cookie3>=0.19"]
 dev = [
     "pytest>=8.0",
     "ruff>=0.8",
@@ -63,12 +57,6 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["autoresearch"]
-
-[tool.hatch.build.targets.wheel.force-include]
-"autoresearch/guides" = "autoresearch/guides"
-# Keep the whole skill directory so SKILL.md and references/ ship together.
-"autoresearch/skill" = "autoresearch/skill"
-"autoresearch/scripts" = "autoresearch/scripts"
 
 [tool.ruff]
 target-version = "py310"

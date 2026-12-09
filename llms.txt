@@ -1,31 +1,33 @@
 # autoresearch
 
-> Give your AI agent eyes to see the entire internet. A unified CLI tool that lets AI agents read and search across 12+ platforms — Twitter/X, Reddit, YouTube, GitHub, Bilibili, XiaoHongShu, Instagram, LinkedIn, Boss Zhipin, RSS, and any web page. One install, zero API fees.
+> Makes it easier for CLI agents (Claude Code, Codex, Hermes Agent, OpenClaw, ...) to reach the internet: login-walled platforms (XiaoHongShu, Twitter/X, Reddit, LinkedIn), video content (YouTube and Bilibili subtitles, YouTube speech-to-text), Chinese platforms, clean structured data (GitHub, Hacker News, arXiv, Semantic Scholar, PubMed, Stack Overflow, Wikipedia, Xueqiu, V2EX), and multi-source research in one call. One entry point, one JSON output shape.
 
-## Quick Start
+## Install
 
-- [Installation Guide](https://github.com/Code7unner/autoresearch/blob/main/docs/install.md): Step-by-step setup instructions for AI agents
-- [README](https://github.com/Code7unner/autoresearch/blob/main/README.md): Full documentation
+- [Installation Guide](https://github.com/Code7unner/autoresearch/blob/main/docs/install.md): agent-executable steps
+- Install from GitHub only, with uv: `uv tool install https://github.com/Code7unner/autoresearch/archive/refs/tags/v2.0.0.zip`, then `autoresearch setup`. The PyPI package named `autoresearch` is NOT this project.
+- `setup` turns on the default channels and places one copy of the skill at `~/.agents/skills/autoresearch/SKILL.md`, linked into the skill folders of other AIs found on the machine; `autoresearch skill link <skills-dir>` adds another AI.
 
-## Core Commands
+## Commands
 
-- [CLI Usage](https://github.com/Code7unner/autoresearch/blob/main/docs/install.md): `autoresearch read <url>` reads any URL, `autoresearch search-twitter "query"` searches Twitter, etc.
+- `autoresearch channels`: channels, actions, params (live source of truth)
+- `autoresearch <channel> <action> [args]`: e.g. `autoresearch bilibili search python`
+- `autoresearch read <url>`: read a link with the matching channel
+- `autoresearch research <query> [--channels a,b] [--limit N]`: search many channels in parallel, deduplicated, grouped by channel (no LLM, no summary)
+- Output: `{schema_version, ok, channel, action, backend, items, meta, error}`; error codes NEED_SETUP, NEED_LOGIN, UPSTREAM_BROKEN, TIMEOUT, RATE_LIMITED, NOT_FOUND, BAD_INPUT
+- Management: `setup`, `add|remove <channel>`, `login|logout <channel>` (the user logs in), `browser setup|status`, `doctor`, `check`, `skill`, `skill link <dir>`, `update`, `configure`, `uninstall`
+- `add` installs everything a channel needs (Node.js, OpenCLI, CloakBrowser/Chrome, ffmpeg, browser extension; no admin password); the user only logs in or enters a key. `remove` also clears its login and private tools; default channels can be removed and stay removed across updates.
+- `update` upgrades the program and reinstalls every added channel's tools: tools with a tested version stay at that version, others get the newest version inside floor/exclude. It returns `result.user_actions`. When a newer release exists, any JSON output carries `meta.update = {current, latest, notes}`; tell the user and update only after they agree.
+- Browser channels share one CloakBrowser profile under ~/.autoresearch/browser/profile (system Chrome on download failure); it opens automatically and closes after 10 idle minutes. Explicit one-time site imports are available; no personal Cookie database is read.
 
-## Key Features
+## Channels
 
-- Read any URL: tweets, Reddit posts, YouTube videos (transcripts), GitHub repos, articles, XiaoHongShu notes, Bilibili videos, RSS feeds
-- Search across platforms: Twitter/X, Reddit, GitHub, YouTube, Bilibili, XiaoHongShu, Instagram, LinkedIn, Boss Zhipin, Web (via Exa)
-- Self-diagnosis: `autoresearch doctor` checks what works and what needs setup
-- Auto-installs dependencies: `autoresearch install --env=auto`
-- Cookie-based auth for platforms that require login (Twitter, XiaoHongShu, Instagram)
-- Proxy support for platforms that block server IPs (Reddit, Bilibili)
-- Zero API fees: all backends are free and open-source (bird CLI, yt-dlp, Jina Reader, instaloader, etc.)
+- default: web, youtube, github, v2ex, bilibili, hackernews, arxiv, semanticscholar, pubmed, stackoverflow, wikipedia, tiktok (web is a fallback when the agent's own search/fetch fails)
+- optional: xiaohongshu, reddit, linkedin, boss, xueqiu, xiaoyuzhou (Groq key)
+- experimental: twitter, facebook, instagram
 
-## Troubleshooting
+## Docs
 
-- [Troubleshooting Guide](https://github.com/Code7unner/autoresearch/blob/main/docs/troubleshooting.md): Common issues and solutions
-
-## Optional
-
-- [SKILL.md](https://github.com/Code7unner/autoresearch/blob/main/autoresearch/skill/SKILL.md): Integration guide for AI agent frameworks (OpenClaw, Claude Code, etc.)
-- [PyPI Package](https://pypi.org/project/autoresearch/): `pip install autoresearch`
+- [README](https://github.com/Code7unner/autoresearch/blob/main/README.md)
+- [Update](https://github.com/Code7unner/autoresearch/blob/main/docs/update.md)
+- [Troubleshooting](https://github.com/Code7unner/autoresearch/blob/main/docs/troubleshooting.md)
