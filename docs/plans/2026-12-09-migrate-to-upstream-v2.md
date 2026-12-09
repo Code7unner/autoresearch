@@ -29,22 +29,21 @@ decision). Exa search survives as `web search`.
 
 ## Git strategy and future syncs
 
-1. Branch from `upstream/main` (8d9ecc1). Done: `git merge -s ours origin/main` (0e6d45e)
-   records the fork history as a parent and keeps the upstream tree.
-2. The rebrand is a script, `scripts/rebrand.py` (ordered rules + exclusions, idempotent),
-   committed alone as "upstream, rebranded".
-3. Future sync, documented in `scripts/sync-upstream.sh` (replaces the fork's unrelated
-   x-reader diff script):
-   `git checkout -B upstream-rebranded upstream/main && python scripts/rebrand.py && git commit -am "chore(sync): upstream <sha>, rebranded"`,
-   then `git checkout -b sync/<date> main && git merge upstream-rebranded`. Merge base is
-   the previous upstream tip; rebrand edits are identical on both sides, so conflicts
-   appear only where our hand edits overlap new upstream changes. New upstream files
-   arrive already rebranded.
+Revision 3 (after a dry run showed that re-running the rebrand on both sides of a merge
+conflicts wherever our edits sit next to rebranded lines):
+
+1. `chore(sync): upstream 8d9ecc1, rebranded` = upstream/main + `scripts/rebrand.py`
+   applied, no hand edits. Branch `upstream-rebranded` points at it.
+2. `git merge -s ours origin/main` on top records the fork history; our commits follow.
+3. Each future sync (`scripts/sync-upstream.sh`) builds the next rebranded commit with two
+   parents, the previous rebranded commit and the new upstream commit, and merges it into
+   `sync/<date>` cut from main. The merge base is the previous rebranded commit, so the
+   merge shows only real upstream changes, already rebranded. Verified with a fake
+   upstream commit (changed line, new file, HELP edit next to ours): clean merge, new file
+   arrives with `autoresearch` imports.
 4. The PR into `main` MUST be merged with "Create a merge commit" (no squash/rebase),
-   otherwise the upstream parent link is lost and the next sync conflicts everywhere.
-5. Keep hand edits to upstream files minimal and isolated: our channels are registered via
-   one import block in `channels/__init__.py`, `research` via one branch + one HELP line
-   in `runtime/cli.py`.
+   otherwise the rebranded line drops out of main's history.
+5. Keep hand edits to upstream files minimal and isolated.
 
 ## Fork-only tracked files (decision per file)
 
