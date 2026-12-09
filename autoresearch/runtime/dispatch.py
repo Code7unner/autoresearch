@@ -276,7 +276,12 @@ def run_action(
                         break
                     continue
                 attempts.append({"backend": label, "result": "ok"})
-                _remember(channel, action_name, label, None)
+                try:
+                    _remember(channel, action_name, label, None)
+                except ReachError:
+                    # Health bookkeeping is best effort: a contended state lock
+                    # (BUSY) must not discard items the backend already returned.
+                    pass
                 return envelope(
                     channel=channel.name,
                     action=action_name,
