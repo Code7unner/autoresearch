@@ -1,244 +1,208 @@
-
-<h1 align="center">👁️ Agent Reach</h1>
+<h1 align="center">👁️ autoresearch</h1>
 
 <p align="center">
-  <strong>让 AI Agent 够得着它自己上不去的互联网</strong>
+  <strong>Internet access and multi-source research for AI agents</strong>
 </p>
 
 <p align="center">
-  让你的 Agent 直接搜索和阅读 X、Reddit、YouTube、小红书……
-</p>
-
-<p align="center">
-  <a href="https://trendshift.io/repositories/24387"><img src="https://trendshift.io/api/badge/repositories/24387" alt="Trendshift GitHub Trending #1 Repository of the Day"></a>
-  <a href="https://star-history.com/#Panniantong/Agent-Reach&Date"><img src="https://api.star-history.com/badge?repo=Panniantong/Agent-Reach" alt="Star History Rank" width="196" height="55"></a>
+  One CLI, JSON output: search and read the web, GitHub, YouTube, Hacker News, arXiv, Reddit, X, XiaoHongShu and more.
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="MIT License"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10+-green.svg?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+"></a>
-  <a href="https://github.com/Panniantong/agent-reach/stargazers"><img src="https://img.shields.io/github/stars/Panniantong/agent-reach?style=for-the-badge" alt="GitHub Stars"></a>
+  <a href="https://github.com/Code7unner/autoresearch/stargazers"><img src="https://img.shields.io/github/stars/Code7unner/autoresearch?style=for-the-badge" alt="GitHub Stars"></a>
 </p>
 
 <p align="center">
-  <a href="#快速上手">快速开始</a> · <a href="docs/README_en.md">English</a>
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/FN6hpGrYKg"><img src="https://img.shields.io/badge/Discord-加入社区-5865F2?style=for-the-badge&amp;logo=discord&amp;logoColor=white" alt="加入 Agent Reach Discord 社区"></a>
-</p>
-
-<p align="center">
-  💬 有问题、想要新平台、或者想看看别人怎么用？来 <a href="https://discord.gg/FN6hpGrYKg">Discord</a> 聊聊。
+  <a href="#quick-start">Quick Start</a> · <a href="#supported-platforms">Platforms</a> · <a href="#research-many-sources-in-one-call">Research</a> · <a href="#design">Design</a>
 </p>
 
 ---
 
-## ❤️赞助商
+## Why autoresearch?
 
-> [想出现在这里？](mailto:pnt01@foxmail.com)
+Claude Code, Codex, Cursor, OpenClaw and other CLI agents already have web search and page
+fetching. What they can't do well on their own:
 
-<details>
-<summary>点击展开</summary>
+- **Sites behind a login**: searching XiaoHongShu notes, reading an X account's posts, job details.
+- **What's inside video and audio**: YouTube and Bilibili subtitles, speech-to-text for YouTube and Xiaoyuzhou podcasts.
+- **Structured sources**: GitHub repos and issues, Hacker News threads, arXiv / Semantic Scholar / PubMed papers, Stack Overflow answers, Wikipedia, stock quotes.
+- **Asking many sources at once** and getting back one deduplicated set of results.
 
-<table>
-<tr>
-<td width="180" align="center"><a href="https://get.brightdata.com/bdenai"><img src="docs/assets/sponsors/brightdata.png" alt="Bright Data 亮数据" width="150"></a></td>
-<td><a href="https://get.brightdata.com/bdenai">Bright Data 亮数据</a> | 全球领先的数据采集基础设施。Scraper Studio 智能爬取器让你用自然语言一键生成爬虫，无需写代码；Unlocker 网站解锁器自动绕过反爬虫机制，轻松采集 Amazon、Google、LinkedIn、TikTok 等复杂网站数据。内置 350+ 现成 API 集成，覆盖电商、社交、搜索、地图等全品类数据源，直接调用开箱即用。1.5 亿+ 全球真实住宅 IP 保障采集稳定性。每月免费 5,000 次请求，<a href="https://get.brightdata.com/bdenai">立即免费注册</a>。</td>
-</tr>
-<tr>
-<td width="180" align="center"><a href="https://www.rapidproxy.io/?ref=pann"><img src="docs/assets/sponsors/rapidproxy.png" alt="Rapidproxy" width="150"></a></td>
-<td><a href="https://www.rapidproxy.io/?ref=pann">RapidProxy</a> 是专为开发者打造的数据采集代理解决方案，提供稳定可靠的住宅代理服务。拥有 9000 万+ 全球住宅 IP，覆盖 200+ 国家和地区，支持智能轮换与精准地理定位，可用于网页抓取、AI 数据采集与训练、SEO 监控、电商数据分析等场景，帮助提升数据采集效率与稳定性。支持 Playwright、Selenium、Puppeteer 等主流自动化框架，流量永久有效，价格低至 $0.55/GB，<a href="https://www.rapidproxy.io/?ref=pann">支持免费测试</a>。</td>
-</tr>
-<tr>
-<td width="180" align="center"><a href="https://www.browseract.ai/Agent"><img src="docs/assets/sponsors/browseract.png" alt="BrowserAct" width="150"></a></td>
-<td><a href="https://www.browseract.ai/Agent">BrowserAct</a> 支持从 Amazon、LinkedIn、X、Google Maps 等复杂网站提取你需要的任意数据。你只需用自然语言描述抓取需求，Agent 就会基于真实浏览器自动探索并测试页面流程，生成可靠、可复用的数据采集 Bot，并返回结构化结果。无需手动构建爬虫，无需编写代码。BrowserAct 内置隐身浏览、验证码处理和高质量住宅代理，帮助你更稳定地完成复杂网页数据采集。新用户注册即送 1000 积分，<a href="https://www.browseract.ai/Agent">立即免费试用</a>。</td>
-</tr>
-<tr>
-<td width="180" align="center"><a href="https://www.tencentcloud.com/act/pro/intl-openclaw?referral_code=G76Y819A&amp;lang=zh&amp;pg="><img src="docs/assets/sponsors/tencent-cloud.svg" alt="腾讯云 OpenClaw" width="150"></a></td>
-<td>在腾讯云 Lighthouse 秒级部署 OpenClaw 全能助手，可通过对话丝滑接入 Agent Reach，给你的 OpenClaw 一键装上互联网能力。</td>
-</tr>
-</table>
-
-</details>
-
----
-
-## 为什么需要 Agent Reach？
-
-**Agent Reach 让你的 Agent 真正连上互联网，用上它自己够不着的平台和能力。**
-
-Claude Code、Codex、Hermes Agent、OpenClaw 这类 CLI Agent 自带搜索和网页读取，但下面这些它们基本够不着：
-
-- **要登录才能用的功能**：在小红书搜笔记、在 X 查账号动态、读职位详情等。
-- **视频里的内容**：B站和 YouTube 的字幕，以及 YouTube 视频、小宇宙播客的语音转文字。
-- **中文平台**：B站、小红书、V2EX、雪球，通用搜索覆盖很差。
-- **干净的结构化数据**：雪球行情、V2EX 帖子和回复、GitHub 仓库和 issue，拿到的是整理好的内容。
-
-Agent Reach 把这些平台背后的工具替你装好、测好，Agent 一条命令就能用：
+autoresearch installs and tests the tools behind these platforms, keeps them up to date, and
+gives your agent one command per job. Every command prints a single JSON object:
 
 ```bash
-agent-reach channels                          # 有哪些渠道、每个渠道能做什么
-agent-reach bilibili search "大模型"           # agent-reach <渠道> <动作> [参数]
-agent-reach read https://www.v2ex.com/t/123   # 按链接自动选渠道
+autoresearch channels                            # what exists and what each channel can do
+autoresearch hackernews search "rust async"      # autoresearch <channel> <action> [args]
+autoresearch read https://news.ycombinator.com/item?id=1
+autoresearch research "postgres vector database" # many channels, one call
 ```
 
-### ✅ 在你用之前，你可能想知道
+### Before you start
 
-- **适用于哪些 Agent？** 一切 Agent 都能用。
-- **会碰我的浏览器和账号吗？** 要登录的平台用 Agent Reach 自己的专用浏览器，在后台运行、不弹窗。第一次用某个网站时，会把你 Chrome 里这个网站的登录复制一份过去，原浏览器不变，不读密码库。复制过来的通常是主账号，建议换成小号，做法见下面的"安全性"。详见[会话配置](agent_reach/skill/references/sessions.md)。
+- **Which agents?** Any agent that can run shell commands.
+- **Does it touch my browser or accounts?** Channels that need a login use autoresearch's own
+  headless browser. The first time a site is used, that site's login is copied from your
+  Chrome; your browser is not changed and passwords are never read. See
+  [session setup](autoresearch/skill/references/sessions.md) and [Security](#security).
+- **Cost?** Free. All upstream tools are open source; the default channels need no keys.
 
 ---
 
-## 支持的平台
+## Supported Platforms
 
-下表是当前版本的情况。
-
-| 渠道 | 等级 | 能做什么 | 需要什么 |
+| Channel | Level | What it does | Needs |
 |---|---|---|---|
-| bilibili | 默认 | 搜索、视频信息、热门、字幕 | 无；字幕需要登录（扫码） |
-| v2ex | 默认 | 热门、节点、帖子和回复、用户 | 无 |
-| github | 默认 | 搜仓库、读仓库/README、读 issue 和 PR（含评论） | 无 |
-| youtube | 默认 | 视频信息、搜索、字幕、语音转文字 | 无；转文字需要 Groq 或 OpenAI Key |
-| web | 默认 | 网页搜索、网页阅读（保底） | 无 |
-| xiaohongshu | 可选 | 搜笔记、读正文、看评论 | 登录 |
-| xueqiu | 可选 | 实时行情、搜股票、热帖、热股 | 行情不用登录；热帖、热股要登录 |
-| boss | 可选 | 搜职位和 JD | 登录 |
-| xiaoyuzhou | 可选 | 播客转文字 | Groq Key |
-| linkedin | 可选 | 搜职位、读职位详情 | 公开职位不用登录；站内搜索要登录 |
-| reddit | 可选 | 搜帖子、读正文、看评论、看版块 | 登录 |
-| twitter | 实验 | 搜推文、用户资料、用户推文、读推文串 | 登录 |
-| facebook | 实验 | 搜索、主页资料 | 登录 |
-| instagram | 实验 | 搜用户、主页资料、用户帖子 | 登录 |
+| web | default | web search (Exa), read any page (Jina Reader, Exa fallback) | nothing |
+| github | default | search repos, read a repo/README, issues and PRs with comments | nothing (`gh` login raises limits) |
+| youtube | default | search, video info, subtitles, speech-to-text | nothing; speech-to-text needs a Groq or OpenAI key |
+| hackernews | default | search stories, read a story with its comment tree | nothing |
+| arxiv | default | search papers | nothing |
+| semanticscholar | default | search papers with citation counts | nothing |
+| pubmed | default | search biomedical literature | nothing |
+| stackoverflow | default | search questions | nothing |
+| wikipedia | default | search articles | nothing |
+| tiktok | default | read a video: metadata and subtitles | nothing |
+| v2ex | default | hot topics, nodes, topics with replies, users | nothing |
+| bilibili | default | search, video info, trending, subtitles | nothing; subtitles need a login (QR scan) |
+| reddit | optional | search posts, read posts with comments, browse a subreddit | login |
+| linkedin | optional | search jobs, read job details | public jobs need nothing; in-site search needs a login |
+| xiaohongshu | optional | search notes, read notes, comments | login |
+| xueqiu | optional | real-time quotes, stock search, hot posts and stocks | quotes need nothing; the rest needs a login |
+| boss | optional | job and JD search (BOSS Zhipin) | login |
+| xiaoyuzhou | optional | podcast transcription | Groq key |
+| twitter | experimental | search tweets, profiles, user tweets, threads | login |
+| facebook | experimental | search, profiles | login |
+| instagram | experimental | user search, profiles, user posts | login |
 
-- **默认**：装好就能用；不想要也可以去掉，以后更新不会再加回来。
-- **可选**：说一句"帮我加上 XX"就开启，需要的软件会自动装好。
-- **实验**：能用，但平台反爬更严，可能随时失效。
-
----
-
-## 快速上手
-
-把这句话发给你的 Agent：
-
-```
-帮我安装 Agent Reach：https://raw.githubusercontent.com/Panniantong/Agent-Reach/main/docs/install.md
-```
-
-无论是安装还是升级，都只需要这一条命令就行了。
-
-剩下的 Agent 自己做完。过程中你可能会被问到：
-
-- **允许它执行命令**：如果 Agent 说自己不能运行命令，去它的设置里打开"允许执行命令"。
-- **装 uv**：uv 是一个安装命令行程序的小工具，不需要管理员密码。电脑上没有的话 Agent 会先装它，会跟你说一声。
-- **要不要加可选渠道**：装完后 Agent 会告诉你哪些已经能用（B站、V2EX、GitHub、YouTube、网页），以及还能加哪些。你选了再加，也可以以后随时说"帮我加上小红书"，一条命令就装好。
-
-关于登录：部分平台会直接复用你电脑上已有的登录。想换成某个特定账号（比如小号），跟 Agent 说一声就行。Agent 从不替你登录，也不会要你的密码。
-
-> ⚠️ PyPI 上叫 `agent-reach` 的包不是本项目，请勿从 PyPI 安装，只用 install.md 里的 GitHub 地址。
+- **default**: works right after install. You can remove one; updates won't add it back.
+- **optional**: tell your agent "add reddit"; whatever it needs is installed for you.
+- **experimental**: works, but the platform fights automation harder and it can break at any time.
 
 ---
 
-## 装好之后怎么管
+## Research: many sources in one call
 
-Agent Reach 装的所有东西（各渠道的工具、登录、设置）都放在你电脑上同一个文件夹里（`~/.agent-reach/`），不散落到别处。所以升级、管理、删除都很省事，一句话就行。
+```bash
+autoresearch research "model context protocol"
+autoresearch research "llm evaluation framework" --channels hackernews,github,arxiv,reddit --limit 8
+```
 
-直接用大白话跟 Agent 说：
+`research` runs the `search` action of several channels in parallel under one deadline,
+drops duplicate links across channels, and returns results grouped by channel. It does no
+summarizing and needs no LLM: your agent reads the results and writes the answer.
 
-| 你说 | 它会做什么 |
+- Without `--channels` it asks the public channels that need no login: web, github,
+  youtube, hackernews, arxiv, stackoverflow, wikipedia, semanticscholar, pubmed. Channels
+  you removed, or that are broken or rate-limited, are skipped and listed in
+  `meta.channels_skipped`.
+- `--channels` picks any channel with a plain search, including login channels you have
+  added (reddit, twitter, xiaohongshu, ...).
+- One failing channel never sinks the run. Its error, with the usual `code` and `hint`, is
+  in `meta.channels.<name>.error`, and the other channels' results still come back.
+
+Design notes: [docs/design/research-command.md](docs/design/research-command.md). The
+offline benchmark used to improve research: [docs/research-program.md](docs/research-program.md)
+(`python scripts/eval_research.py`).
+
+---
+
+## Quick Start
+
+Send this to your agent:
+
+```
+Install autoresearch: https://raw.githubusercontent.com/Code7unner/autoresearch/main/docs/install.md
+```
+
+The same line installs, updates, and upgrades from autoresearch 1.x. Along the way you may be
+asked to:
+
+- **Let it run commands**: if the agent says it can't, turn on command execution in its settings.
+- **Allow installing uv**: a small tool that installs command-line programs, no admin password.
+- **Pick optional channels**: the agent tells you what works now and what you can add later.
+
+The agent never logs in for you and never asks for your password.
+
+> ⚠️ Install from the GitHub URL in install.md, not from PyPI: the PyPI package named
+> `autoresearch` is a different project.
+
+---
+
+## After Install
+
+Everything autoresearch installs (channel tools, logins, settings) lives in `~/.autoresearch/`.
+Tell your agent in plain words:
+
+| You say | What happens |
 |---|---|
-| "看看 Agent Reach 状态" | 告诉你每个渠道现在能不能用，哪些是上次还好、现在坏了 |
-| "加上小红书" / "去掉小红书" | 开启并装好它需要的一切 / 关掉它，清掉它的登录和专用工具 |
-| "小红书登录过期了" / "换个账号" / "退出登录" | 打开登录窗口，由你本人登录 / 清掉这个网站的登录 |
-| "升级 Agent Reach" | 一次更新程序和各渠道的工具，并告诉你还需要做什么 |
-| "卸载 Agent Reach" | 先列出要删的东西，你确认后再删 |
-| "让另一个 AI 也能用" | 给那个 AI 也放一份使用说明 |
+| "How is autoresearch doing?" | which channels work now, and which worked before but broke since (`autoresearch doctor`) |
+| "Add Reddit" / "Remove Reddit" | installs what it needs / turns it off and clears its login and private tools |
+| "My XiaoHongShu login expired" / "Log out of X" | opens a login window where you sign in yourself / clears that site's login |
+| "Update autoresearch" | updates the program, every channel's tools and the skill (`autoresearch update`) |
+| "Uninstall autoresearch" | lists what would be removed, removes it after you confirm |
+| "Let my other AI use it too" | links the skill for that AI (`autoresearch skill link <dir>`) |
 
-出了问题，Agent 会告诉你是哪个平台、什么原因、下一步怎么做。常见问题见 [troubleshooting.md](docs/troubleshooting.md)。
+Common problems: [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ---
 
-## 设计理念
+## Design
 
-### 🔌 每个平台 = 首选 + 备选的有序工具列表
-
-每个平台的每个动作都有一个按顺序尝试的工具列表。比如读 B站视频先用 bili-cli，失败了自动换 B站公开接口；读网页先用 Jina Reader，再用 Exa。
+Each action of each channel has an ordered list of backends. The dispatcher tries them in
+order, falls back on transient errors, pauses a backend that keeps failing, and respects a
+platform's rate limit across every entry point. Search and read can try a public web route
+first and use the site tool only when needed.
 
 ```mermaid
 flowchart LR
-    A[Agent] -->|agent-reach 渠道 动作| B[Agent Reach]
-    B --> C{按顺序尝试}
-    C -->|首选| D[上游工具 1]
-    C -->|失败时备选| E[上游工具 2]
-    D --> F[结果]
+    A[Agent] -->|autoresearch channel action| B[autoresearch]
+    B --> C{try in order}
+    C -->|preferred| D[upstream tool 1]
+    C -->|fallback| E[upstream tool 2]
+    D --> F[one JSON envelope]
     E --> F
     F --> A
 ```
 
-平台改版、工具失效是常态。换工具只是调整这个列表，Agent 的用法不变。
+Platforms change and tools break. Swapping a tool means editing that list; the command your
+agent runs stays the same. Errors come back as stable codes (`NEED_LOGIN`, `RATE_LIMITED`,
+`UPSTREAM_BROKEN`, ...) with a hint that tells the agent what to do next.
 
 ---
 
-## 安全性
+## Security
 
-- **只读**：只搜索和读取，不发帖、不评论、不点赞、不私信。
-- **从不替你登录，也不要你的密码。** 部分平台会复用你电脑上已有的登录（只复制这一个网站，原浏览器不变）；确实需要重新登录时才打开专用窗口，由你本人完成。
-- **专用浏览器只对你这台电脑开放**，别的电脑连不上它。
-- **建议用小号登录。** 复用过来的通常是主账号，而平台可能限制自动访问的账号。想换成小号，跟 Agent 说一声就行。
-- **Key 不要发在聊天里**：在你自己的终端里运行 `agent-reach configure groq-key` 填写。
+- **Read-only**: it searches and reads. It never posts, comments, likes or sends messages.
+- **No passwords**: some sites reuse a login already on your computer (that site only, your
+  browser unchanged). A login window opens only when you really need to sign in, and you do it.
+- **Local browser only**: the dedicated browser accepts connections from this computer only.
+- **Use a secondary account**: platforms may restrict accounts used for automation.
+- **Keep keys out of chats**: run `autoresearch configure groq-key` in your own terminal.
 
-### 🗑️ 卸载
-
-跟 Agent 说"卸载 Agent Reach"。它会先列出要删的东西，你确认后再删。只删 Agent Reach 自己装的东西，你的其他文件和浏览器都不动。最后它会告诉你怎么删掉程序本身。
-
----
-
-## ⭐ 为什么值得 Star
-
-这个项目我自己每天在用，所以我会一直维护它。
-
-- 有新需求或者大家提了想要的渠道，我会陆续加上
-- 每个渠道我会尽量保证**能用、好用、免费**
-- 平台改了反爬或者 API 变了，我会想办法解决
-
-Star 一下，下次需要的时候能找到。⭐
+Uninstall: tell your agent "Uninstall autoresearch". Only what autoresearch installed is
+removed.
 
 ---
 
-## 致谢
+## Credits
 
-[OpenCLI](https://github.com/jackwener/opencli) · [bili-cli](https://github.com/public-clis/bilibili-cli) · [boss-agent-cli](https://github.com/can4hou6joeng4/boss-agent-cli) · [yt-dlp](https://github.com/yt-dlp/yt-dlp) · [Jina Reader](https://github.com/jina-ai/reader) · [Exa](https://exa.ai)
+autoresearch is a fork of [Agent Reach](https://github.com/Panniantong/Agent-Reach) by
+Panniantong. The v2 runtime, most channels and the browser login flow come from there, and
+upstream changes are merged regularly (`scripts/sync-upstream.sh`). Added here: the
+`research` command and its benchmark; the Hacker News, arXiv, Semantic Scholar, PubMed,
+Stack Overflow, Wikipedia and TikTok channels; English-first docs.
 
-## 联系
+Upstream tools: [OpenCLI](https://github.com/jackwener/opencli) ·
+[bili-cli](https://github.com/public-clis/bilibili-cli) ·
+[boss-agent-cli](https://github.com/can4hou6joeng4/boss-agent-cli) ·
+[yt-dlp](https://github.com/yt-dlp/yt-dlp) · [Jina Reader](https://github.com/jina-ai/reader) ·
+[Exa](https://exa.ai) · [Algolia HN API](https://hn.algolia.com/api)
 
-- 📧 **Email:** pnt01@foxmail.com
-
-## 业务合作 / 交流群
-
-有相关合作，或者想加交流群，加我微信，或直接加入 Discord 社区：
-
-<p align="center">
-  <img src="docs/wechat-group-qr.jpg" width="280" alt="WeChat QR">
-  &nbsp;&nbsp;
-  <a href="https://discord.gg/FN6hpGrYKg"><img src="https://img.shields.io/badge/Discord-加入社区-5865F2?style=for-the-badge&amp;logo=discord&amp;logoColor=white" alt="加入 Agent Reach Discord 社区"></a>
-</p>
-
-> Bug 反馈和功能请求请用 [GitHub Issues](https://github.com/Panniantong/Agent-Reach/issues)，更容易跟踪。
-
-## 防骗提醒
-
-Agent Reach 没有官方代币、币、投资产品、领取手续费活动、钱包连接，也没有 Solana/Pump.fun 项目。任何借用 Agent Reach 名字、GitHub 地址或作者身份的加密项目都与本仓库无关，请勿据此连接钱包或领取任何费用。
+Bugs and feature requests: [GitHub Issues](https://github.com/Code7unner/autoresearch/issues).
 
 ## License
 
 [MIT](LICENSE)
-
-## 友情链接
-
-[Agent Skills Hub](https://agentskillshub.top/) — 找 Claude 技能和 MCP 服务器，不用猜哪个安全：133,000+ 个条目全部安全分级、质量评分，每 8 小时刷新。
-
-[AtomGit 镜像](https://atomgit.com/qq_51337814/Agent-Reach) — Agent Reach 的 AtomGit 同步镜像，便于国内访问与克隆。
-
-## Star History
-
-<a href="https://www.star-history.com/?type=date&repos=Panniantong%2FAgent-Reach"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Panniantong/Agent-Reach&type=date&theme=dark&legend=top-left&sealed_token=K3_u-LJQTVURYu-38Tqa_VWJOSqMf_HbAw-QKSdGwEq6seqznugdIpXdSeztEdOutT40IBXwVxTmg8wS_OSygb5UWf1x8e-Fai6aygrjq6QH8vU09EcqQCN7atp-76HmxX-j9fnZ9NiSrLDNzK98TnXBFJ_Wb_y80I0nWr3O8DdGnLXFhAJgoNK3Jz8D" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Panniantong/Agent-Reach&type=date&legend=top-left&sealed_token=P2746KOq7grpS8Q-nrqEzci1-Z0-dOw-M3KEqju-l3TyF24NMyRDR7TnxdReJWlXyomoT4mjjqC28-2-c2G6CnzmS1hgYdEDiGPmLkmEqKP5tgjORXshdrUFxoSxTqmIKEMFFmGZUX1v3ec-q_XMyftTVWzluiQH7CvKoZ1uDKU3PJN05mO22u7qlLeG" /><img alt="Star History Chart" src="https://api.star-history.com/chart?repos=Panniantong/Agent-Reach&type=date&legend=top-left&sealed_token=P2746KOq7grpS8Q-nrqEzci1-Z0-dOw-M3KEqju-l3TyF24NMyRDR7TnxdReJWlXyomoT4mjjqC28-2-c2G6CnzmS1hgYdEDiGPmLkmEqKP5tgjORXshdrUFxoSxTqmIKEMFFmGZUX1v3ec-q_XMyftTVWzluiQH7CvKoZ1uDKU3PJN05mO22u7qlLeG" /></picture></a>

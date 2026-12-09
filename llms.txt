@@ -27,7 +27,6 @@
 
 ## Docs
 
-- [README (中文)](https://github.com/Code7unner/autoresearch/blob/main/README.md)
-- [README (English)](https://github.com/Code7unner/autoresearch/blob/main/docs/README_en.md)
+- [README](https://github.com/Code7unner/autoresearch/blob/main/README.md)
 - [Update](https://github.com/Code7unner/autoresearch/blob/main/docs/update.md)
 - [Troubleshooting](https://github.com/Code7unner/autoresearch/blob/main/docs/troubleshooting.md)
