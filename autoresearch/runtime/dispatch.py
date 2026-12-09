@@ -271,7 +271,10 @@ def run_action(
                     err = classify(exc)
                     attempts.append({"backend": label, "result": err.code, "message": err.message})
                     errors.append(err)
-                    _remember(channel, action_name, label, err)
+                    try:
+                        _remember(channel, action_name, label, err)
+                    except ReachError:
+                        pass  # best effort: a busy ledger must not skip the remaining backends
                     if err.code in FINAL_CODES:
                         break
                     continue
