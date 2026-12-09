@@ -27,5 +27,12 @@ Read when the user asks what can be fetched or how complete a result is. Declare
 | 雪球 | 部分公开行情和索引信息 | quote/search/hot_posts/hot_stocks；行情与社区路径分别验收 |
 | Web | Agent 自带搜索/读取 | Reach web search/read 为匿名保底；摘要、页面壳和验证页不能当完整正文 |
 | 小宇宙 | 节目页标题、简介 | transcribe 整集转文字；需要用户提供 Groq Key（`autoresearch configure groq-key`） |
+| Hacker News | Stories and comments are public | search stories; read returns the story and a trimmed comment tree (depth 3, 30 top-level, 5 replies each) |
+| arXiv | Abstract pages are public | search returns titles, authors and full abstracts; no PDF full text |
+| Semantic Scholar | Paper pages are public | search with citation counts and abstracts when available; the keyless quota is shared and often busy (UPSTREAM_BROKEN) |
+| PubMed | Abstract pages are public | search returns citations (journal, authors, date), not abstracts; read the link for the abstract |
+| Stack Overflow | Questions and answers are public | search questions (score, answer count, tags); about 300 requests per day per IP |
+| Wikipedia | Articles are public | search returns titles and snippets; read the article with `autoresearch read <url>` |
+| TikTok | Video pages are public | read returns metadata plus subtitle text; videos lists a profile's recent posts; no keyword search |
 
 登录后的能力表述使用“可启用/尝试上述浏览器动作”，不使用“登录后支持全部评论”。用户跳过登录时交付已有公开证据。

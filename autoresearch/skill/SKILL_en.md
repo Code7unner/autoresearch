@@ -4,7 +4,8 @@ description: >
   Read-only access to platform content: search, read posts, view comments, fetch subtitles, stock quotes and jobs.
   Use when the user mentions or pastes a link from Xiaohongshu, Bilibili, Twitter/X, Reddit,
   YouTube (subtitles, transcripts), GitHub, V2EX, Xueqiu/stock quotes, LinkedIn/Boss Zhipin jobs,
-  Instagram, Facebook or Xiaoyuzhou podcasts; or says "search / look up / read this link" and your built-in
+  Instagram, Facebook, Xiaoyuzhou podcasts, Hacker News, arXiv, Semantic Scholar, PubMed, Stack Overflow,
+  Wikipedia or TikTok; or wants to research a topic across many sources at once; or says "search / look up / read this link" and your built-in
   web search or fetch is unavailable, fails, or misses the body;
   or wants to install, add/remove a platform, log in/out, check status, update or uninstall autoresearch.
   Does not: post, comment, like, message or any other write; never logs in for the user or asks for passwords.
@@ -34,6 +35,28 @@ autoresearch channels                      # actions and params per channel
 autoresearch <channel> <action> [args]     # e.g. autoresearch bilibili search "rust async" --limit 5
 autoresearch read <url>                    # picks the channel from the URL
 ```
+
+## Research across many sources
+
+When the user wants to research a topic (compare sources, survey opinions, find papers, repos and
+discussions together), run one fan-out instead of channel-by-channel searches:
+
+```bash
+autoresearch research "<query>"                                   # default public channels
+autoresearch research "<query>" --channels hackernews,arxiv,reddit --limit 8
+```
+
+- The default set needs no login: web, github, youtube, hackernews, arxiv, stackoverflow, wikipedia,
+  semanticscholar, pubmed. `--channels` picks any channel with a plain search (login channels too,
+  once added).
+- `results.<channel>` holds the items (same fields as other commands), deduplicated across channels.
+  `meta.channels.<channel>.error` explains a failed channel with the usual `code` / `hint`;
+  `meta.channels_skipped` lists default channels left out and why; `meta.channels_empty` ran but
+  found nothing.
+- autoresearch does not summarize. Read the items, follow up with `autoresearch read <url>` on the
+  most relevant ones, then write the answer and cite the URLs.
+- Keyword APIs (arXiv, PubMed, Stack Overflow) match short keyword queries better than long
+  questions; rephrase before concluding a source has nothing.
 
 ## Results and errors
 

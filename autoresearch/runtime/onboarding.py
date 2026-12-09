@@ -237,3 +237,34 @@ def require_boss_cdp():
         browser.open_url('https://www.zhipin.com/web/geek/jobs')
     browser.touch()
     return browser.CDP_URL
+
+
+# autoresearch channels (not in upstream Agent Reach); kept at the end of the file so
+# upstream syncs rarely conflict here.
+_PUBLIC_ACCESS.update({
+    'hackernews': 'Public Algolia HN API: search stories, read a story with its comment tree. No login.',
+    'arxiv': 'Public arXiv API: paper search with abstracts. No login.',
+    'semanticscholar': 'Public Semantic Scholar API: paper search with citation counts; the keyless quota is shared and often busy.',
+    'pubmed': 'Public NCBI E-utilities: biomedical literature search (titles, journals, authors). No login.',
+    'stackoverflow': 'Public Stack Exchange API: question search; about 300 requests per day per IP.',
+    'wikipedia': 'Public MediaWiki API: article search with snippets. No login.',
+    'tiktok': 'Public video pages via yt-dlp: metadata and subtitles; no search, no login.',
+})
+_CAPABILITY_LIMITS.update({
+    'hackernews': ['read trims the comment tree (depth 3, 30 top-level comments, 5 replies each).'],
+    'pubmed': ['search returns citations, not abstracts.'],
+    'tiktok': ['No keyword search; read needs a video link. Private or region-blocked videos are not readable.'],
+})
+_QUICK_ACCESS.update({
+    'hackernews': ('✅ search stories, read threads', '—'),
+    'arxiv': ('✅ search papers', '—'),
+    'semanticscholar': ('✅ search papers', '—'),
+    'pubmed': ('✅ search papers', '—'),
+    'stackoverflow': ('✅ search questions', '—'),
+    'wikipedia': ('✅ search articles', '—'),
+    'tiktok': ('✅ read videos and subtitles', '—'),
+})
+_DISPLAY_NAMES.update({
+    'hackernews': 'Hacker News', 'arxiv': 'arXiv', 'semanticscholar': 'Semantic Scholar',
+    'pubmed': 'PubMed', 'stackoverflow': 'Stack Overflow', 'wikipedia': 'Wikipedia', 'tiktok': 'TikTok',
+})
