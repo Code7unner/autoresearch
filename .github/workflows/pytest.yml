@@ -143,6 +143,12 @@ jobs:
         run: |
           echo "hatchling<1.26" > "$RUNNER_TEMP/build-constraints.txt"
           export PIP_CONSTRAINT="$RUNNER_TEMP/build-constraints.txt" UV_BUILD_CONSTRAINT="$RUNNER_TEMP/build-constraints.txt"
+          # Ubuntu runners point pipx at a shared /opt/pipx that current pipx refuses
+          # ("Another account can change /opt/pipx/venvs"); use a per-user home, as a user's
+          # machine would. Later steps see it too, so the old-copy cleanup is checked there.
+          export PIPX_HOME="$HOME/.local/pipx" PIPX_BIN_DIR="$HOME/.local/bin"
+          echo "PIPX_HOME=$PIPX_HOME" >> "$GITHUB_ENV"
+          echo "PIPX_BIN_DIR=$PIPX_BIN_DIR" >> "$GITHUB_ENV"
           git fetch --tags --force https://github.com/Code7unner/autoresearch.git 'refs/tags/v1.0.2:refs/tags/v1.0.2' || true
           git worktree add ../v1x v1.0.2
           python -m pip install --quiet pipx
