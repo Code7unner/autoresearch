@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Deterministic eval harness for the `research` command (the build-loop metric).
 
-Runs the real `run_research` orchestrator over a fixed benchmark, with adapters
+Runs the real `run_research` orchestrator over a fixed benchmark, with runners
 backed by *recorded fixtures* (offline, deterministic) — so the loop optimizes
 code quality, not live-result noise. Prints a single line:
 
@@ -10,10 +10,10 @@ code quality, not live-result noise. Prints a single line:
 
 coverage_score in [0,1], higher is better = mean over questions of
 (matched expected_signals / total expected_signals). A signal "matches" if it is a
-lowercase substring of any returned result's title+snippet+url for that question.
+lowercase substring of any returned item's title+text+url for that question.
 
 Channels are discovered from the fixture directories, so "adding a channel adapter"
-in an experiment = adding its fixtures here, and the score reflects the new coverage.
+in an experiment = adding its fixtures here (recorded by scripts/record_fixtures.py), and the score reflects the new coverage.
 
 Usage: python scripts/eval_research.py [--verbose]
 """
@@ -32,16 +32,20 @@ _FIXTURES = os.path.join(_EVAL, "fixtures")
 _QUESTIONS = os.path.join(_EVAL, "research_questions.yaml")
 
 
-def _fixture_adapter(channel, qid):
+def _fixture_runner(channel, qid):
+    """A research runner that answers with a recorded v2 envelope."""
     path = os.path.join(_FIXTURES, channel, f"{qid}.json")
 
-    def _search(question, limit):
-        if not os.path.exists(path):
-            return []
-        with open(path, encoding="utf-8") as fh:
-            return json.load(fh)[:limit]
+    def _run(question, limit, timeout):
+        items = []
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as fh:
+                items = json.load(fh)[:limit]
+        return {"schema_version": 1, "ok": True, "channel": channel, "action": "search",
+                "backend": "fixture", "items": items, "meta": {"elapsed_ms": 0, "attempts": []},
+                "error": None}
 
-    return _search
+    return _run
 
 
 def main(verbose=False):
@@ -56,11 +60,11 @@ def main(verbose=False):
     for q in questions:
         qid, query = q["id"], q["query"]
         signals = [s.lower() for s in q["expected_signals"]]
-        adapters = {c: _fixture_adapter(c, qid) for c in channels}
-        out = run_research(query, adapters=adapters, limit=5)
+        runners = {c: _fixture_runner(c, qid) for c in channels}
+        out = run_research(query, runners, limit=5)
 
         blob = " ".join(
-            f"{r['title']} {r['snippet']} {r['url']}"
+            f"{r.get('title') or ''} {r.get('text') or ''} {r.get('url') or ''}"
             for rows in out["results"].values() for r in rows
         ).lower()
         matched = [s for s in signals if s in blob]
