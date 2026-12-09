@@ -8,7 +8,7 @@ import zipfile
 
 import pytest
 
-from agent_reach.runtime import browser, cdp
+from autoresearch.runtime import browser, cdp
 
 
 @pytest.fixture
@@ -70,7 +70,7 @@ def test_extension_refresh_offline_keeps_the_current_copy(home, monkeypatch):
 def test_ensure_browser_prefers_cloak_and_reuses_its_install(home, monkeypatch, tmp_path):
     from unittest.mock import Mock
 
-    from agent_reach.backends import cloak
+    from autoresearch.backends import cloak
     binary = tmp_path / "CloakChromium"
     binary.touch()
     install = Mock(return_value={"executable": str(binary), "python": "/private/python"})
@@ -82,8 +82,8 @@ def test_ensure_browser_prefers_cloak_and_reuses_its_install(home, monkeypatch, 
 
 
 def test_download_failure_falls_back_to_system_chrome(home, monkeypatch):
-    from agent_reach.backends import cloak
-    from agent_reach.runtime.result import ReachError
+    from autoresearch.backends import cloak
+    from autoresearch.runtime.result import ReachError
     def fail():
         raise ReachError("TIMEOUT", "download timeout")
     monkeypatch.setattr(cloak, "setup", fail)
@@ -94,8 +94,8 @@ def test_download_failure_falls_back_to_system_chrome(home, monkeypatch):
 
 
 def test_download_timeout_without_system_chrome_keeps_timeout_code(home, monkeypatch):
-    from agent_reach.backends import cloak
-    from agent_reach.runtime.result import ReachError
+    from autoresearch.backends import cloak
+    from autoresearch.runtime.result import ReachError
     def fail():
         raise ReachError("TIMEOUT", "download timeout")
     monkeypatch.setattr(cloak, "setup", fail)
@@ -107,9 +107,9 @@ def test_download_timeout_without_system_chrome_keeps_timeout_code(home, monkeyp
 
 
 def test_cloak_setup_preserves_underlying_timeout(home, monkeypatch):
-    from agent_reach.backends import cloak
-    from agent_reach.runtime import tools
-    from agent_reach.runtime.result import TIMEOUT, ReachError
+    from autoresearch.backends import cloak
+    from autoresearch.runtime import tools
+    from autoresearch.runtime.result import TIMEOUT, ReachError
     monkeypatch.setattr(tools, "ensure", lambda name: None)
     monkeypatch.setattr(tools, "resolve", lambda name: "/tmp/cloakbrowser")
     monkeypatch.setattr(tools, "install_env", lambda: {})
@@ -119,7 +119,7 @@ def test_cloak_setup_preserves_underlying_timeout(home, monkeypatch):
         calls["n"] += 1
         raise ReachError(TIMEOUT, "cloakbrowser did not finish within 180s")
 
-    monkeypatch.setattr("agent_reach.runtime.run.run_cmd", run_cmd)
+    monkeypatch.setattr("autoresearch.runtime.run.run_cmd", run_cmd)
     with pytest.raises(ReachError) as err:
         cloak.setup()
     assert err.value.code == TIMEOUT
@@ -164,7 +164,7 @@ def test_delete_profile_removes_the_browser_folder(home, monkeypatch):
     monkeypatch.setattr(browser, "stop", lambda timeout=10.0: True)
     browser.profile_dir().mkdir(parents=True)
     browser.touch()
-    from agent_reach.runtime import state
+    from autoresearch.runtime import state
     for path in (browser.profile_dir(), browser._last_used_path()):
         state.remember_path(path, "test browser")
     assert browser.delete_profile() is True
@@ -207,7 +207,7 @@ def test_cloak_launcher_shares_profile_and_keeps_bridge_off_proxy(home, monkeypa
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    from agent_reach.runtime import browser_watcher
+    from autoresearch.runtime import browser_watcher
     context = SimpleNamespace(pages=[Mock()])
     launch = Mock(return_value=context)
     monkeypatch.setitem(sys.modules, "cloakbrowser", SimpleNamespace(launch_persistent_context=launch))
@@ -248,7 +248,7 @@ def test_cloak_manual_login_uses_the_same_profile_with_a_window(home, monkeypatc
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    from agent_reach.runtime import browser_watcher
+    from autoresearch.runtime import browser_watcher
     context=SimpleNamespace(pages=[Mock()])
     launch=Mock(return_value=context)
     monkeypatch.setitem(sys.modules,'cloakbrowser',SimpleNamespace(launch_persistent_context=launch))
@@ -259,7 +259,7 @@ def test_cloak_manual_login_uses_the_same_profile_with_a_window(home, monkeypatc
 
 
 def test_restore_failure_preserves_the_original_snapshot(home, monkeypatch):
-    from agent_reach.runtime.result import ReachError
+    from autoresearch.runtime.result import ReachError
     browser.browser_root().mkdir(parents=True)
     path=browser.browser_root()/'session.json'
     original=json.dumps({'cookies':[{'name':'sid','value':'saved','domain':'example.test'}]})

@@ -3,8 +3,8 @@
 
 import pytest
 
-from agent_reach.channels.xiaohongshu import XiaoHongShuChannel
-from agent_reach.runtime.dispatch import run_action
+from autoresearch.channels.xiaohongshu import XiaoHongShuChannel
+from autoresearch.runtime.dispatch import run_action
 
 NOTE = "https://www.xiaohongshu.com/explore/abc123?xsec_token=test"
 
@@ -12,7 +12,7 @@ NOTE = "https://www.xiaohongshu.com/explore/abc123?xsec_token=test"
 @pytest.mark.parametrize("target,limit", [("https://example.com/explore/abc", 3),
                                          (NOTE, 51), (NOTE, 0)])
 def test_invalid_comments_request_never_accesses_browser(monkeypatch, target, limit):
-    from agent_reach.channels import xiaohongshu
+    from autoresearch.channels import xiaohongshu
     monkeypatch.setattr(xiaohongshu, "opencli_call", lambda *a, **k: pytest.fail("unexpected browser"))
     result = run_action(XiaoHongShuChannel(), "comments", {"target": target, "limit": limit},
                         only_backend="opencli")
@@ -20,7 +20,7 @@ def test_invalid_comments_request_never_accesses_browser(monkeypatch, target, li
 
 
 def test_opencli_comments_keep_replies_and_explicit_scope(monkeypatch):
-    from agent_reach.channels import xiaohongshu
+    from autoresearch.channels import xiaohongshu
     calls = []
     def command(site, args, **kwargs):
         calls.append(args)
@@ -38,7 +38,7 @@ def test_opencli_comments_keep_replies_and_explicit_scope(monkeypatch):
 @pytest.mark.parametrize("output", [{"ok": True, "data": []}, {"items": []}],
                          ids=["OpenCLI 2.0 empty data", "empty items"])
 def test_empty_opencli_envelope_is_not_a_fake_row(monkeypatch, output):
-    from agent_reach.channels import xiaohongshu
+    from autoresearch.channels import xiaohongshu
     monkeypatch.setattr(xiaohongshu, "opencli_call", lambda *a, **k: output)
 
     search = run_action(XiaoHongShuChannel(), "search", {"query": "咖啡", "limit": 2},
@@ -61,7 +61,7 @@ def test_empty_opencli_envelope_is_not_a_fake_row(monkeypatch, output):
 
 
 def test_comments_validate_before_prepare(monkeypatch):
-    from agent_reach.runtime import browser, manage, session_reuse
+    from autoresearch.runtime import browser, manage, session_reuse
     for module, name in ((manage, "add"), (browser, "ensure_running"), (session_reuse, "prepare")):
         monkeypatch.setattr(module, name, lambda *a, **k: pytest.fail("unexpected setup"))
     result = run_action(XiaoHongShuChannel(), "comments", {"target": "invalid", "limit": 999})

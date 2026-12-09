@@ -19,9 +19,9 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
-from agent_reach.channels import v2ex as v2
-from agent_reach.channels.v2ex import V2EXChannel
-from agent_reach.runtime.dispatch import run_action
+from autoresearch.channels import v2ex as v2
+from autoresearch.channels.v2ex import V2EXChannel
+from autoresearch.runtime.dispatch import run_action
 
 # --- can_handle ---
 

@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from agent_reach.runtime import state
+from autoresearch.runtime import state
 
 
 @pytest.mark.parametrize("raw_json", ["null", "[]", '["unexpected"]', "42", "true", '"unexpected"'])

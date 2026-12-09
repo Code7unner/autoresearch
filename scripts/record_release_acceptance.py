@@ -1,4 +1,4 @@
-"""Run every declared channel action through the real `agent-reach` CLI and write the
+"""Run every declared channel action through the real `autoresearch` CLI and write the
 release acceptance record that `check_release_acceptance.py` (and the release workflow) require.
 
 Run on the maintainer's machine after the needed logins/keys are in place:
@@ -52,8 +52,8 @@ def _argv(channel, action, params) -> list:
 
 
 def _run(args) -> dict:
-    env = {**os.environ, "AGENT_REACH_NO_UPDATE_CHECK": "1", "PYTHONPATH": str(ROOT)}
-    out = subprocess.run([sys.executable, "-m", "agent_reach.cli", *args], capture_output=True,
+    env = {**os.environ, "AUTORESEARCH_NO_UPDATE_CHECK": "1", "PYTHONPATH": str(ROOT)}
+    out = subprocess.run([sys.executable, "-m", "autoresearch.cli", *args], capture_output=True,
                          text=True, encoding="utf-8", errors="replace", env=env, timeout=900, cwd=str(ROOT))
     try:
         # split("\n"), not splitlines(): post text may hold U+2028 and similar separators
@@ -69,8 +69,8 @@ def main() -> int:
     parser.add_argument("--out", default=str(DEFAULT_OUT))
     ns = parser.parse_args()
 
-    from agent_reach.runtime import manage, state
-    from agent_reach.runtime.cli import unified_channels
+    from autoresearch.runtime import manage, state
+    from autoresearch.runtime.cli import unified_channels
 
     digest, osname = source_digest(), platform.system()
     out_path = Path(ns.out)
@@ -87,7 +87,7 @@ def main() -> int:
     data = state.load()
     for ch in channels:
         if not manage.is_added(ch, data):
-            pending += [{"channel": ch.name, "action": a.name, "reason": f"not added: run `agent-reach add {ch.name}`"}
+            pending += [{"channel": ch.name, "action": a.name, "reason": f"not added: run `autoresearch add {ch.name}`"}
                         for a in ch.actions]
             print(f"{ch.name}: not added, skipped")
             continue

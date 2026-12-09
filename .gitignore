@@ -10,7 +10,7 @@ build/
 .ruff_cache/
 .DS_Store
 .env
-.agent-reach/
+.autoresearch/
 *.log
 
 # Claude Code personal permission settings — local only, never commit

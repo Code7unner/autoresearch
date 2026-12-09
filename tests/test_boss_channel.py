@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """Dedicated tests for the ``boss`` channel."""
 
-from agent_reach.channels.boss import BossChannel
+from autoresearch.channels.boss import BossChannel
 
 
 def test_ambiguous_upstream_detail_login_signal_is_not_a_login_instruction(monkeypatch):
     import pytest
 
-    from agent_reach.backends import opencli
-    from agent_reach.runtime.result import ReachError
+    from autoresearch.backends import opencli
+    from autoresearch.runtime.result import ReachError
     def broken(*a, **k):
         raise ReachError("NEED_LOGIN", "BOSS redirected the job detail page to the login flow")
     monkeypatch.setattr(opencli, "opencli_call", broken)
@@ -39,7 +39,7 @@ def test_native_detail_uses_browser_only_and_keeps_references_private(monkeypatc
     import sys
     from types import SimpleNamespace
 
-    from agent_reach.backends import boss_native
+    from autoresearch.backends import boss_native
 
     source='https://github.com/can4hou6joeng4/boss-agent-cli/archive/'+boss_native.COMMIT+'.zip'
     monkeypatch.setattr(boss_native,'distribution',lambda *a:SimpleNamespace(read_text=lambda *a:json.dumps({'url':source})))

@@ -35,7 +35,7 @@ jobs:
 
       - name: Type-check
         run: |
-          mypy agent_reach
+          mypy autoresearch
 
   windows-test:
     runs-on: windows-latest
@@ -87,17 +87,17 @@ jobs:
           dupes = [n for n, c in collections.Counter(names).items() if c > 1]
           assert not dupes, f"duplicate entries in wheel: {dupes}"
           for path in (
-              "agent_reach/skill/SKILL.md",
-              "agent_reach/skill/SKILL_en.md",
-              "agent_reach/skill/references/sessions.md",
-              "agent_reach/skill/references/maintenance.md",
-              "agent_reach/skill/references/capabilities.md",
+              "autoresearch/skill/SKILL.md",
+              "autoresearch/skill/SKILL_en.md",
+              "autoresearch/skill/references/sessions.md",
+              "autoresearch/skill/references/maintenance.md",
+              "autoresearch/skill/references/capabilities.md",
           ):
               assert path in names, f"{path} missing from wheel"
-          assert "agent_reach/channels/xiaoyuzhou.py" in names
-          assert "agent_reach/scripts/transcribe_xiaoyuzhou.sh" in names
-          for retired in ("agent_reach/mcp_server.py", "agent_reach/runtime/ask.py",
-                          "agent_reach/backends/cloak_worker.py", "agent_reach/runtime/opencli_compat.py"):
+          assert "autoresearch/channels/xiaoyuzhou.py" in names
+          assert "autoresearch/scripts/transcribe_xiaoyuzhou.sh" in names
+          for retired in ("autoresearch/mcp_server.py", "autoresearch/runtime/ask.py",
+                          "autoresearch/backends/cloak_worker.py", "autoresearch/runtime/opencli_compat.py"):
               assert retired not in names, f"retired module remains in wheel: {retired}"
           print(f"wheel OK: {len(names)} entries, no duplicates, data files present")
           PY
@@ -106,9 +106,9 @@ jobs:
         run: |
           python -m venv /tmp/smoke
           /tmp/smoke/bin/pip install --quiet dist/*.whl
-          /tmp/smoke/bin/agent-reach version
-          cd /tmp && /tmp/smoke/bin/agent-reach channels | /tmp/smoke/bin/python -c "import json, sys; d = json.load(sys.stdin); assert d['ok'] and d['channels'], d; print(f\"channels OK: {len(d['channels'])}\")"
-          cd /tmp && /tmp/smoke/bin/python -c "import agent_reach; from importlib.resources import files; assert (files('agent_reach')/'skill'/'SKILL.md').is_file(); print('SKILL.md ships in site-packages OK')"
+          /tmp/smoke/bin/autoresearch version
+          cd /tmp && /tmp/smoke/bin/autoresearch channels | /tmp/smoke/bin/python -c "import json, sys; d = json.load(sys.stdin); assert d['ok'] and d['channels'], d; print(f\"channels OK: {len(d['channels'])}\")"
+          cd /tmp && /tmp/smoke/bin/python -c "import autoresearch; from importlib.resources import files; assert (files('autoresearch')/'skill'/'SKILL.md').is_file(); print('SKILL.md ships in site-packages OK')"
 
   # Most users are on 1.5 (installed with pipx). Rehearse the documented
   # upgrade (docs/install.md, "Upgrade from 1.5") on every OS: the new copy must win on PATH,
@@ -124,7 +124,7 @@ jobs:
       run:
         shell: bash
     env:
-      AGENT_REACH_NO_UPDATE_CHECK: "1"
+      AUTORESEARCH_NO_UPDATE_CHECK: "1"
       PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@v4
@@ -139,20 +139,20 @@ jobs:
 
       - name: Install 1.5 the way its install guide said (pipx)
         run: |
-          git fetch --tags --force https://github.com/Panniantong/Agent-Reach.git 'refs/tags/v1.5.0:refs/tags/v1.5.0' || true
+          git fetch --tags --force https://github.com/Code7unner/autoresearch.git 'refs/tags/v1.5.0:refs/tags/v1.5.0' || true
           git worktree add ../v15 v1.5.0
           python -m pip install --quiet pipx
           python -m pipx install --python "$(python -c 'import sys;print(sys.executable)')" ../v15
           echo "$(python -m pipx environment --value PIPX_BIN_DIR)" >> "$GITHUB_PATH"
           python - <<'PY'
           from pathlib import Path
-          d = Path.home() / ".agent-reach"; d.mkdir(exist_ok=True)
+          d = Path.home() / ".autoresearch"; d.mkdir(exist_ok=True)
           (d / "config.yaml").write_text("groq_api_key: test\ntwitter_auth_token: t\n")
           PY
 
       - name: Old version is 1.5
         run: |
-          v="$(agent-reach version)"; echo "$v"
+          v="$(autoresearch version)"; echo "$v"
           echo "$v" | grep -q "v1.5"
 
       - name: Upgrade as docs/install.md says
@@ -162,9 +162,9 @@ jobs:
 
       - name: New copy wins, sets up, removes the old one
         run: |
-          v="$(agent-reach version)"; echo "$v"
+          v="$(autoresearch version)"; echo "$v"
           echo "$v" | grep -q '"install_method": "uv"'
-          agent-reach setup > setup.json || true
+          autoresearch setup > setup.json || true
           python - <<'PY'
           import json
           d = json.loads(open("setup.json", encoding="utf-8").read().strip().split("\n")[-1])
@@ -175,5 +175,5 @@ jobs:
           assert "1.5" in r["installation_report"]["markdown"]
           print("upgrade OK:", r["old_copies"])
           PY
-          if python -m pipx list --short | grep -q agent-reach; then echo "old pipx copy still registered"; exit 1; fi
-          agent-reach version | grep -q '"install_method": "uv"'
+          if python -m pipx list --short | grep -q autoresearch; then echo "old pipx copy still registered"; exit 1; fi
+          autoresearch version | grep -q '"install_method": "uv"'

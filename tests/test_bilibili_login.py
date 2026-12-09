@@ -6,9 +6,9 @@ import sys
 
 import pytest
 
-from agent_reach.channels import bilibili
-from agent_reach.runtime import cli, sessions, state, tools
-from agent_reach.runtime.result import ReachError
+from autoresearch.channels import bilibili
+from autoresearch.runtime import cli, sessions, state, tools
+from autoresearch.runtime.result import ReachError
 
 
 @pytest.fixture
@@ -134,7 +134,7 @@ def test_login_failure_names_the_upstream_qr_bug(credential, capsys):
 
 
 def test_reuse_browser_session_writes_the_official_credential(monkeypatch):
-    from agent_reach.runtime import session_reuse
+    from autoresearch.runtime import session_reuse
 
     root = sessions.session_dir("bili-cli") / ".bilibili-cli"
     root.mkdir(parents=True, exist_ok=True)
@@ -152,7 +152,7 @@ def test_reuse_browser_session_writes_the_official_credential(monkeypatch):
 
 
 def test_reuse_browser_session_stays_quiet_without_a_connected_source(monkeypatch):
-    from agent_reach.runtime import session_reuse
+    from autoresearch.runtime import session_reuse
 
     monkeypatch.setattr(session_reuse, "_source_cookies", lambda channel, domains: ([], "saved-profile"))
     monkeypatch.setattr(bilibili, "run_cmd", lambda cmd, **kwargs: pytest.fail("must not run the writer"))

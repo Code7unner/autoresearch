@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """Tests for channel registry basics, URL routing and Xueqiu session helpers."""
 
-from agent_reach.channels import get_all_channels, get_channel
-from agent_reach.channels.facebook import FacebookChannel
-from agent_reach.channels.instagram import InstagramChannel
-from agent_reach.channels.v2ex import V2EXChannel
-from agent_reach.channels.xueqiu import XueqiuChannel
+from autoresearch.channels import get_all_channels, get_channel
+from autoresearch.channels.facebook import FacebookChannel
+from autoresearch.channels.instagram import InstagramChannel
+from autoresearch.channels.v2ex import V2EXChannel
+from autoresearch.channels.xueqiu import XueqiuChannel
 
 
 class TestChannelRegistry:
@@ -67,7 +67,7 @@ class TestXueqiuChannel:
 
     def test_ensure_cookies_loads_from_config(self, monkeypatch, tmp_path):
         """_ensure_cookies() should inject cookies from the config file."""
-        import agent_reach.channels.xueqiu as xueqiu_mod
+        import autoresearch.channels.xueqiu as xueqiu_mod
 
         monkeypatch.setattr(xueqiu_mod, "_cookies_initialized", False)
 
@@ -78,7 +78,7 @@ class TestXueqiuChannel:
                     return "xq_a_token=TESTTOKEN; xq_is_login=1"
                 return default
 
-        import agent_reach.channels.xueqiu as xq_mod
+        import autoresearch.channels.xueqiu as xq_mod
         monkeypatch.setattr(
             xq_mod,
             "_load_cookies_from_config",
@@ -104,7 +104,7 @@ class TestXueqiuChannel:
         assert "xq_a_token" in cookie_names
 
     def test_ensure_cookies_uses_public_homepage_fallback(self, monkeypatch):
-        import agent_reach.channels.xueqiu as xueqiu_mod
+        import autoresearch.channels.xueqiu as xueqiu_mod
 
         monkeypatch.setattr(xueqiu_mod, "_cookies_initialized", False)
         monkeypatch.setattr(
@@ -129,7 +129,7 @@ class TestXueqiuChannel:
 
     def test_get_json_sends_referer_and_browser_ua(self, monkeypatch):
         """_get_json() must send Referer and a browser-like User-Agent."""
-        import agent_reach.channels.xueqiu as xueqiu_mod
+        import autoresearch.channels.xueqiu as xueqiu_mod
 
         monkeypatch.setattr(xueqiu_mod, "_cookies_initialized", True)
         captured = {}
@@ -149,13 +149,13 @@ class TestXueqiuChannel:
 
         assert captured["referer"] == "https://xueqiu.com/"
         assert "Mozilla" in captured["ua"]
-        assert "agent-reach" not in captured["ua"]
+        assert "autoresearch" not in captured["ua"]
 
 
 
 class TestRedditChannel:
     def test_can_handle_reddit_urls(self):
-        from agent_reach.channels.reddit import RedditChannel
+        from autoresearch.channels.reddit import RedditChannel
         ch = RedditChannel()
         assert ch.can_handle("https://www.reddit.com/r/python/comments/abc123/")
         assert ch.can_handle("https://redd.it/abc123")

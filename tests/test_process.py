@@ -1,5 +1,5 @@
-from agent_reach.utils import process
-from agent_reach.utils.process import utf8_subprocess_env, windows_hidden_kwargs
+from autoresearch.utils import process
+from autoresearch.utils.process import utf8_subprocess_env, windows_hidden_kwargs
 
 
 def test_utf8_subprocess_env_forces_python_utf8():

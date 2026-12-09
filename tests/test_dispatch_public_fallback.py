@@ -10,11 +10,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from agent_reach.channels.reddit import RedditChannel
-from agent_reach.channels.web import WebChannel
-from agent_reach.runtime import state
-from agent_reach.runtime.dispatch import run_action
-from agent_reach.runtime.result import ReachError, make_item
+from autoresearch.channels.reddit import RedditChannel
+from autoresearch.channels.web import WebChannel
+from autoresearch.runtime import state
+from autoresearch.runtime.dispatch import run_action
+from autoresearch.runtime.result import ReachError, make_item
 
 
 def _added_reddit():
@@ -122,7 +122,7 @@ def test_868_multi_backend_channel_falls_back_only_after_all_fail(monkeypatch):
     """Competitor angle: two site backends, first NEED_SETUP then
     UPSTREAM_BROKEN, must still reach public-web (not stop at the first
     failure, and not fall back on the NEED_SETUP alone)."""
-    from agent_reach.channels.base import Action, Channel, Param
+    from autoresearch.channels.base import Action, Channel, Param
 
     class TwoBackend(Channel):
         name = "reddit"

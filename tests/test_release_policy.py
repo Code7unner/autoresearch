@@ -5,12 +5,12 @@ from unittest.mock import Mock
 
 import pytest
 
-from agent_reach.runtime import bridge, browser, cdp, manage, state, tools
-from agent_reach.runtime.result import ReachError
+from autoresearch.runtime import bridge, browser, cdp, manage, state, tools
+from autoresearch.runtime.result import ReachError
 
 
 def test_cleanup_failure_retains_channel_and_tools(monkeypatch):
-    from agent_reach.channels.xiaohongshu import XiaoHongShuChannel
+    from autoresearch.channels.xiaohongshu import XiaoHongShuChannel
     ch = XiaoHongShuChannel()
     state.mutate(lambda data: data["channels"].update(xiaohongshu={"added_at": state.now()}))
     monkeypatch.setattr(browser, "clear_site", Mock(side_effect=ReachError("UPSTREAM_BROKEN", "clear failed")))
@@ -51,8 +51,8 @@ def test_cleanup_never_claims_success_if_cookie_remains(monkeypatch):
 
 
 def test_boss_detail_uses_upstream_browser_adapter_without_native_http(monkeypatch):
-    from agent_reach.backends import opencli
-    from agent_reach.channels.boss import BossChannel
+    from autoresearch.backends import opencli
+    from autoresearch.channels.boss import BossChannel
     call = Mock(return_value=[{"title": "Data Engineer", "description": "JD"}])
     monkeypatch.setattr(opencli, "opencli_call", call)
     ch = BossChannel()
@@ -78,7 +78,7 @@ def test_boss_zip_install_provenance_is_reused(monkeypatch):
 
 
 def test_unknown_tool_and_session_are_preserved():
-    from agent_reach.runtime.sessions import clear_session
+    from autoresearch.runtime.sessions import clear_session
     unknown = tools.tool_dir("bili-cli")
     unknown.mkdir(parents=True)
     (unknown / "notes").write_text("keep")
@@ -187,7 +187,7 @@ def test_install_and_uninstall_preserve_preexisting_unrecorded_cache(monkeypatch
 def test_temporary_work_is_private_recorded_and_removed_on_failure():
     from pathlib import Path
 
-    from agent_reach.utils.paths import private_temporary_directory
+    from autoresearch.utils.paths import private_temporary_directory
     with pytest.raises(RuntimeError, match="work failed"):
         with private_temporary_directory("test-") as tmp:
             path = Path(tmp)
@@ -225,7 +225,7 @@ def test_uninstall_stops_before_deleting_files_if_browser_cannot_close(monkeypat
 
 
 def test_watcher_closes_with_its_failed_bridge(monkeypatch):
-    from agent_reach.runtime import browser_watcher
+    from autoresearch.runtime import browser_watcher
     proc = Mock(pid=123)
     proc.poll.return_value = 1
     monkeypatch.setattr(bridge, "start", lambda: proc)
@@ -235,7 +235,7 @@ def test_watcher_closes_with_its_failed_bridge(monkeypatch):
 
 
 def test_unrecorded_native_session_cannot_be_claimed_on_use():
-    from agent_reach.runtime.sessions import session_dir
+    from autoresearch.runtime.sessions import session_dir
     path = state.root() / "sessions/unknown"
     path.mkdir(parents=True)
     (path / "notes").write_text("keep")

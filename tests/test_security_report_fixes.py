@@ -4,9 +4,9 @@ import os
 
 import pytest
 
-from agent_reach.channels import bilibili
-from agent_reach.runtime import cdp, sessions, tools
-from agent_reach.runtime.result import ReachError
+from autoresearch.channels import bilibili
+from autoresearch.runtime import cdp, sessions, tools
+from autoresearch.runtime.result import ReachError
 
 
 @pytest.mark.parametrize("target", [

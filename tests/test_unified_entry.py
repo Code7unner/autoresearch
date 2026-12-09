@@ -7,14 +7,14 @@ import urllib.error
 
 import pytest
 
-from agent_reach.channels.base import Action, Channel, Param
-from agent_reach.channels.github import _parse_target
-from agent_reach.channels.v2ex import _parse_topic_id
-from agent_reach.channels.web import _parse_exa_text
-from agent_reach.channels.youtube import vtt_to_text
-from agent_reach.runtime import cli as unified
-from agent_reach.runtime.dispatch import run_action
-from agent_reach.runtime.result import ReachError, classify
+from autoresearch.channels.base import Action, Channel, Param
+from autoresearch.channels.github import _parse_target
+from autoresearch.channels.v2ex import _parse_topic_id
+from autoresearch.channels.web import _parse_exa_text
+from autoresearch.channels.youtube import vtt_to_text
+from autoresearch.runtime import cli as unified
+from autoresearch.runtime.dispatch import run_action
+from autoresearch.runtime.result import ReachError, classify
 
 
 @pytest.mark.parametrize("args, query, verbose", [
@@ -25,11 +25,11 @@ from agent_reach.runtime.result import ReachError, classify
     (["fake", "search", "query", "-v"], "query", True),
 ])
 def test_console_entry_respects_end_of_options(monkeypatch, capsys, args, query, verbose):
-    from agent_reach import cli as entry
+    from autoresearch import cli as entry
 
     channel = FakeChannel()
     logging_modes = []
-    monkeypatch.setattr(entry.sys, "argv", ["agent-reach", *args])
+    monkeypatch.setattr(entry.sys, "argv", ["autoresearch", *args])
     monkeypatch.setattr(entry, "_configure_logging", logging_modes.append)
     monkeypatch.setattr(unified, "unified_channels", lambda: [channel])
 
@@ -196,7 +196,7 @@ def test_failures_still_print_an_envelope_and_exit_one(capsys, fake_cli):
     assert code == 1
     assert set(out) == ENVELOPE_KEYS
     assert out["error"]["code"] == "BAD_INPUT"
-    assert "usage: agent-reach fake search <query>" in out["error"]["message"]
+    assert "usage: autoresearch fake search <query>" in out["error"]["message"]
 
 
 def test_read_routes_by_url(capsys, fake_cli):
@@ -212,14 +212,14 @@ def test_unknown_command_is_bad_input(capsys, fake_cli):
         assert code == 1
         assert out["ok"] is False
         assert out["error"]["code"] == "BAD_INPUT"
-        assert "agent-reach help" in out["error"]["message"]
+        assert "autoresearch help" in out["error"]["message"]
 
 
 def test_channels_lists_usage_for_agents(capsys, fake_cli):
     code, out = _run(capsys, ["channels"])
     assert code == 0
     action = out["channels"][0]["actions"][0]
-    assert action["usage"] == "agent-reach fake search <query> [--limit LIMIT]"
+    assert action["usage"] == "autoresearch fake search <query> [--limit LIMIT]"
     assert action["backends"] == ["first", "second"]
 
 
@@ -239,12 +239,12 @@ def test_check_fails_when_backend_returns_nothing(capsys, fake_cli):
 
 
 def test_skill_command_links_a_skills_dir_and_reports_it(capsys, fake_cli):
-    from agent_reach.utils.paths import home_dir
+    from autoresearch.utils.paths import home_dir
 
     target = home_dir() / "my-ai" / "skills"
     code, out = _run(capsys, ["skill", "link", str(target)])
     assert code == 0 and out["action"] == "skill link"
-    assert out["result"]["links"] == [str(target / "agent-reach")]
+    assert out["result"]["links"] == [str(target / "autoresearch")]
     code, out = _run(capsys, ["skill"])
     assert code == 0 and out["result"]["installed"] is True
     code, out = _run(capsys, ["skill", "unlink"])
@@ -330,7 +330,7 @@ def test_v2ex_topic_id_forms():
         _parse_topic_id("https://example.com/t/1000")
 
 
-# ── login state under ~/.agent-reach/sessions ──
+# ── login state under ~/.autoresearch/sessions ──
 
 
 class SessionChannel(FakeChannel):
@@ -348,11 +348,11 @@ def session_cli(monkeypatch, tmp_path):
     return tmp_path
 
 
-def test_session_env_points_tool_home_into_agent_reach(session_cli):
-    from agent_reach.runtime.sessions import session_env
+def test_session_env_points_tool_home_into_autoresearch(session_cli):
+    from autoresearch.runtime.sessions import session_env
 
     env = session_env("fake-tool")
-    assert env["HOME"] == str(session_cli / ".agent-reach" / "sessions" / "fake-tool")
+    assert env["HOME"] == str(session_cli / ".autoresearch" / "sessions" / "fake-tool")
 
 
 def test_import_existing_copies_old_login_only_on_request(capsys, session_cli):
@@ -361,19 +361,19 @@ def test_import_existing_copies_old_login_only_on_request(capsys, session_cli):
     (old / "credential.json").write_text("{}")
     code, out = _run(capsys, ["login", "sess", "--import-existing"])
     assert code == 0
-    assert (session_cli / ".agent-reach" / "sessions" / "fake-tool" / ".fake-tool" / "credential.json").exists()
+    assert (session_cli / ".autoresearch" / "sessions" / "fake-tool" / ".fake-tool" / "credential.json").exists()
     assert old.exists(), "the original login is left untouched"
 
 
 def test_logout_removes_only_that_session(capsys, session_cli):
-    from agent_reach.runtime.sessions import session_dir
+    from autoresearch.runtime.sessions import session_dir
 
     (session_dir("fake-tool") / "x").write_text("1")
     (session_dir("other") / "y").write_text("1")
     code, out = _run(capsys, ["logout", "sess"])
     assert code == 0 and out["items"] == [{"removed": True}]
-    assert not (session_cli / ".agent-reach" / "sessions" / "fake-tool").exists()
-    assert (session_cli / ".agent-reach" / "sessions" / "other" / "y").exists()
+    assert not (session_cli / ".autoresearch" / "sessions" / "fake-tool").exists()
+    assert (session_cli / ".autoresearch" / "sessions" / "other" / "y").exists()
 
 
 def test_login_rejects_channels_without_managed_login(capsys, session_cli):
@@ -382,23 +382,23 @@ def test_login_rejects_channels_without_managed_login(capsys, session_cli):
 
 
 def test_channels_reports_login_status(capsys, session_cli):
-    from agent_reach.runtime.sessions import session_dir
+    from autoresearch.runtime.sessions import session_dir
 
     _, out = _run(capsys, ["channels"])
     sess = next(c for c in out["channels"] if c["name"] == "sess")
-    assert sess["login"] == {"via": "session", "logged_in": False, "command": "agent-reach login sess"}
+    assert sess["login"] == {"via": "session", "logged_in": False, "command": "autoresearch login sess"}
     assert next(c for c in out["channels"] if c["name"] == "fake")["login"] is None
     (session_dir("fake-tool") / "cookie").write_text("1")
     _, out = _run(capsys, ["channels"])
     assert next(c for c in out["channels"] if c["name"] == "sess")["login"]["logged_in"] is True
 
 
-# ── Agent Reach dedicated browser ──
+# ── autoresearch dedicated browser ──
 
 
 @pytest.fixture
 def fake_browser(monkeypatch, tmp_path):
-    from agent_reach.runtime import browser
+    from autoresearch.runtime import browser
 
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(browser, "can_load_extension", lambda: True)  # the macOS/Linux path; Windows has its own test
@@ -437,15 +437,15 @@ def fake_browser(monkeypatch, tmp_path):
 
 
 def _bind_dedicated(fake_browser):
-    from agent_reach.runtime import browser
+    from autoresearch.runtime import browser
 
     fake_browser["contexts"].append("dedicated")
     assert browser.bind()["status"] == "ready"
 
 
 def test_browser_action_sets_up_unbound_browser_by_itself(fake_browser):
-    from agent_reach.runtime import browser
-    from agent_reach.runtime.browser_binding import environment
+    from autoresearch.runtime import browser
+    from autoresearch.runtime.browser_binding import environment
 
     fake_browser["running"] = False
     assert environment("reddit") ["OPENCLI_PROFILE"] == "dedicated"  # no NEED_SETUP, no user click
@@ -462,7 +462,7 @@ def test_browser_action_sets_up_unbound_browser_by_itself(fake_browser):
 
 
 def test_browser_cold_start_does_not_count_against_timeout(fake_browser):
-    from agent_reach.runtime import browser
+    from autoresearch.runtime import browser
 
     _bind_dedicated(fake_browser)
     fake_browser["running"] = False
@@ -486,7 +486,7 @@ def test_browser_cold_start_does_not_count_against_timeout(fake_browser):
 def test_concurrent_actions_start_one_browser(fake_browser):
     import threading
 
-    from agent_reach.runtime import browser
+    from autoresearch.runtime import browser
 
     _bind_dedicated(fake_browser)
     fake_browser["running"] = False
@@ -512,7 +512,7 @@ def test_concurrent_actions_start_one_browser(fake_browser):
 def test_only_one_idle_watcher_and_it_closes_idle_browser(fake_browser, monkeypatch):
     import threading
 
-    from agent_reach.runtime import browser, browser_watcher
+    from autoresearch.runtime import browser, browser_watcher
 
     stopped = []
 
@@ -535,14 +535,14 @@ def test_only_one_idle_watcher_and_it_closes_idle_browser(fake_browser, monkeypa
 
 
 def test_idle_watcher_exits_when_browser_is_closed(fake_browser):
-    from agent_reach.runtime import browser_watcher
+    from autoresearch.runtime import browser_watcher
 
     fake_browser["running"] = False
     assert browser_watcher.watch(idle=600, poll=0.1) == "browser closed"
 
 
 def test_bind_waits_for_the_dedicated_browsers_own_profile(fake_browser):
-    from agent_reach.runtime import browser
+    from autoresearch.runtime import browser
 
     fake_browser["contexts"].append("other")  # another Chrome with the extension connects first
     assert browser.bind()["status"] == "waiting_for_extension"
@@ -553,7 +553,7 @@ def test_bind_waits_for_the_dedicated_browsers_own_profile(fake_browser):
 
 
 def test_setup_never_binds_the_users_chrome_reconnecting_at_the_same_time(fake_browser, monkeypatch):
-    from agent_reach.runtime import browser
+    from autoresearch.runtime import browser
 
     real_launch = browser._launch
 
@@ -568,17 +568,17 @@ def test_setup_never_binds_the_users_chrome_reconnecting_at_the_same_time(fake_b
 
 
 def test_wrong_record_is_repaired_before_a_query_uses_it(fake_browser):
-    from agent_reach.runtime import browser
+    from autoresearch.runtime import browser
 
     browser.setup()
-    browser.update_state(opencli_context="daily")  # e.g. written by an older Agent Reach
+    browser.update_state(opencli_context="daily")  # e.g. written by an older autoresearch
     browser.ensure_running()
     assert browser.bound_context() == "dedicated"
 
 
 def test_windows_without_extension_still_needs_the_users_click(fake_browser, monkeypatch):
-    from agent_reach.backends.opencli import OPENCLI_EXTENSION_URL, opencli_call
-    from agent_reach.runtime import browser
+    from autoresearch.backends.opencli import OPENCLI_EXTENSION_URL, opencli_call
+    from autoresearch.runtime import browser
 
     monkeypatch.setattr(browser, "can_load_extension", lambda: False)
     monkeypatch.setattr(browser, "_STORE_WAIT", 0.0)
@@ -590,7 +590,7 @@ def test_windows_without_extension_still_needs_the_users_click(fake_browser, mon
 
 
 def test_mac_and_linux_report_no_setup_problem_before_first_use(fake_browser):
-    from agent_reach.runtime import browser
+    from autoresearch.runtime import browser
 
     assert browser.setup_problems() == []
 
@@ -598,24 +598,24 @@ def test_mac_and_linux_report_no_setup_problem_before_first_use(fake_browser):
 def test_opencli_rebinds_once_when_the_owned_extension_disconnects(fake_browser, monkeypatch):
     from unittest.mock import Mock
 
-    from agent_reach.backends.opencli import opencli_call
-    from agent_reach.runtime import browser
+    from autoresearch.backends.opencli import opencli_call
+    from autoresearch.runtime import browser
     browser.setup()
     monkeypatch.setattr(browser, "watcher_running", lambda: fake_browser["watched"])
     fake_browser["contexts"].remove("dedicated")
     command = Mock(return_value="[]")
-    monkeypatch.setattr("agent_reach.runtime.run.run_cmd", command)
+    monkeypatch.setattr("autoresearch.runtime.run.run_cmd", command)
     assert opencli_call("reddit", ["search", "x"], timeout=5) == []
     assert fake_browser["launches"] == 2 and command.call_count == 1
     assert browser.bound_context() == "dedicated"
 
 
 def test_browser_left_open_without_watcher_is_reopened_with_extension(fake_browser, monkeypatch):
-    from agent_reach.runtime import browser
-    from agent_reach.runtime.browser_binding import environment
+    from autoresearch.runtime import browser
+    from autoresearch.runtime.browser_binding import environment
 
     browser.setup()
-    fake_browser["contexts"].remove("dedicated")  # e.g. opened by an older Agent Reach, no extension
+    fake_browser["contexts"].remove("dedicated")  # e.g. opened by an older autoresearch, no extension
     monkeypatch.setattr(browser, "watcher_running", lambda: False)
     assert environment("reddit") ["OPENCLI_PROFILE"] == "dedicated"
     assert fake_browser["launches"] == 2
@@ -627,7 +627,7 @@ def test_login_opens_site_in_dedicated_browser(capsys, monkeypatch, fake_browser
         login_url = "https://example.test/login"
 
     monkeypatch.setattr(unified, "get_all_channels", lambda: [BrowserChannel()])
-    from agent_reach.runtime import manage
+    from autoresearch.runtime import manage
     added = []
     # Hermetic: no check of the real OpenCLI install on this machine.
     monkeypatch.setattr(manage, "add", lambda name, **k: added.append(name))
@@ -642,7 +642,7 @@ def test_login_opens_site_in_dedicated_browser(capsys, monkeypatch, fake_browser
                                   ["execute", "xiaohongshu", "search", "--params", '{"query":"VLA"}'],
                                   ["resume", "op_x"]])
 def test_retired_commands_are_rejected_without_starting_any_service(argv, monkeypatch, capsys):
-    from agent_reach.runtime import browser, manage
+    from autoresearch.runtime import browser, manage
     monkeypatch.setattr(browser, "ensure_running", lambda *a, **k: pytest.fail("retired command started browser"))
     monkeypatch.setattr(manage, "add", lambda *a, **k: pytest.fail("retired command installed tools"))
     code, out = _run(capsys, argv)
@@ -659,14 +659,14 @@ def test_retired_commands_are_rejected_without_starting_any_service(argv, monkey
     ],
 )
 def test_opencli_errors_map_to_unified_codes(yaml_text, code):
-    from agent_reach.backends.opencli import _opencli_error
+    from autoresearch.backends.opencli import _opencli_error
 
     assert _opencli_error(yaml_text, "").code == code
 
 
 def test_opencli_message_and_help_reach_the_agent_unchanged():
-    from agent_reach.backends.opencli import _opencli_error
-    from agent_reach.runtime.result import envelope
+    from autoresearch.backends.opencli import _opencli_error
+    from autoresearch.runtime.result import envelope
 
     text = ("node warning\nok: false\nerror:\n  code: BROWSER_CONNECT\n"
             "  message: Browser profile \"x\" is not connected\n  help: Open the matching Chrome profile.\n")
@@ -681,17 +681,17 @@ def test_opencli_message_and_help_reach_the_agent_unchanged():
 
 
 def test_query_uses_an_open_login_window_without_closing_it(fake_browser):
-    from agent_reach.runtime import browser
+    from autoresearch.runtime import browser
     browser.setup()
     browser.update_state(headless=False)  # the user is logging in in a visible window
     browser.ensure_running()
-    browser.setup()  # e.g. `agent-reach add` while the window is open
+    browser.setup()  # e.g. `autoresearch add` while the window is open
     assert browser._load_state()["headless"] is False
     assert fake_browser["running"] and fake_browser["launches"] == 1
 
 
 def test_open_login_window_without_extension_is_busy_not_closed(fake_browser):
-    from agent_reach.runtime import browser
+    from autoresearch.runtime import browser
     browser.setup()
     browser.update_state(headless=False)
     fake_browser["contexts"].remove("dedicated")

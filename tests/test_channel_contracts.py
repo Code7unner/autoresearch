@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Contract tests for channel adapters."""
 
-from agent_reach.channels import get_all_channels
+from autoresearch.channels import get_all_channels
 
 
 def test_channel_registry_contract():
@@ -23,7 +23,7 @@ def test_channel_registry_contract():
 
 def test_channel_can_handle_contract():
     url_samples = {
-        "github": "https://github.com/panniantong/agent-reach",
+        "github": "https://github.com/Code7unner/autoresearch",
         "twitter": "https://x.com/user/status/1",
         "youtube": "https://youtube.com/watch?v=abc",
         "reddit": "https://reddit.com/r/python",

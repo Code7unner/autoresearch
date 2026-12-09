@@ -13,7 +13,7 @@ reddit (#364), xueqiu (#365) and v2ex (#366).
 
 from pathlib import Path
 
-from agent_reach.channels.youtube import YouTubeChannel
+from autoresearch.channels.youtube import YouTubeChannel
 
 
 def _which(*present):
@@ -101,7 +101,7 @@ def test_project_installs_official_ytdlp_default_dependencies():
 # --- TLS trust store ---
 
 def test_ytdlp_uses_system_trust_store_when_ssl_cert_file_is_set(monkeypatch):
-    from agent_reach.channels import youtube
+    from autoresearch.channels import youtube
 
     monkeypatch.delenv("SSL_CERT_FILE", raising=False)
     monkeypatch.delenv("SSL_CERT_DIR", raising=False)

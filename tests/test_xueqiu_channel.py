@@ -13,8 +13,8 @@ offline. Follow-up to #331 — extends dedicated channel coverage after rss
 
 import pytest
 
-from agent_reach.channels.xueqiu import XueqiuChannel, _strip_html
-from agent_reach.runtime.dispatch import run_action
+from autoresearch.channels.xueqiu import XueqiuChannel, _strip_html
+from autoresearch.runtime.dispatch import run_action
 
 
 def test_quote_routes_bare_920_symbol_to_beijing_exchange(monkeypatch):
@@ -29,7 +29,7 @@ def test_quote_routes_bare_920_symbol_to_beijing_exchange(monkeypatch):
         fields += ["20261106150000", "0.34", "2.83", "12.50", "11.90"]
         return ("v_bj920008=\"" + "~".join(fields) + "\";").encode("gbk")
 
-    monkeypatch.setattr("agent_reach.channels.xueqiu.http_request", fake_http_request)
+    monkeypatch.setattr("autoresearch.channels.xueqiu.http_request", fake_http_request)
 
     out = run_action(XueqiuChannel(), "quote", {"symbol": "920008"}, only_backend="tencent")
 

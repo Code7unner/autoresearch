@@ -7,7 +7,7 @@ import stat
 
 import pytest
 
-from agent_reach.utils import paths
+from autoresearch.utils import paths
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX permission semantics")

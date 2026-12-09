@@ -2,8 +2,8 @@
 
 import pytest
 
-from agent_reach.channels.xiaohongshu import XiaoHongShuChannel
-from agent_reach.runtime.dispatch import run_action
+from autoresearch.channels.xiaohongshu import XiaoHongShuChannel
+from autoresearch.runtime.dispatch import run_action
 
 NOTE = "https://www.xiaohongshu.com/explore/abc123?xsec_token=test"
 
@@ -16,7 +16,7 @@ ROWS = [
 
 
 def _read(monkeypatch, output):
-    from agent_reach.channels import xiaohongshu
+    from autoresearch.channels import xiaohongshu
 
     calls = []
 

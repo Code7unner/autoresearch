@@ -1,8 +1,8 @@
 
-<h1 align="center">👁️ Agent Reach</h1>
+<h1 align="center">👁️ autoresearch</h1>
 
 <p align="center">
-  <strong>Let your AI agent reach the parts of the internet it can't reach on its own</strong>
+  <strong>Let your AI autoresearch the parts of the internet it can't reach on its own</strong>
 </p>
 
 <p align="center">
@@ -11,13 +11,13 @@
 
 <p align="center">
   <a href="https://trendshift.io/repositories/24387"><img src="https://trendshift.io/api/badge/repositories/24387" alt="Trendshift GitHub Trending #1 Repository of the Day"></a>
-  <a href="https://star-history.com/#Panniantong/Agent-Reach&Date"><img src="https://api.star-history.com/badge?repo=Panniantong/Agent-Reach" alt="Star History Rank" width="196" height="55"></a>
+  <a href="https://star-history.com/#Code7unner/autoresearch&Date"><img src="https://api.star-history.com/badge?repo=Code7unner/autoresearch" alt="Star History Rank" width="196" height="55"></a>
 </p>
 
 <p align="center">
   <a href="../LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="MIT License"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10+-green.svg?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+"></a>
-  <a href="https://github.com/Panniantong/agent-reach/stargazers"><img src="https://img.shields.io/github/stars/Panniantong/agent-reach?style=for-the-badge" alt="GitHub Stars"></a>
+  <a href="https://github.com/Code7unner/autoresearch/stargazers"><img src="https://img.shields.io/github/stars/Code7unner/autoresearch?style=for-the-badge" alt="GitHub Stars"></a>
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/FN6hpGrYKg"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?style=for-the-badge&amp;logo=discord&amp;logoColor=white" alt="Join the Agent Reach Discord community"></a>
+  <a href="https://discord.gg/FN6hpGrYKg"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?style=for-the-badge&amp;logo=discord&amp;logoColor=white" alt="Join the autoresearch Discord community"></a>
 </p>
 
 <p align="center">
@@ -56,7 +56,7 @@
 </tr>
 <tr>
 <td width="180" align="center"><a href="https://www.tencentcloud.com/act/pro/intl-openclaw?referral_code=G76Y819A&amp;lang=en&amp;pg="><img src="assets/sponsors/tencent-cloud.svg" alt="OpenClaw on Tencent Cloud" width="150"></a></td>
-<td>Deploy OpenClaw on Tencent Cloud Lighthouse in seconds, connect Agent Reach through chat, and add internet access to your OpenClaw setup.</td>
+<td>Deploy OpenClaw on Tencent Cloud Lighthouse in seconds, connect autoresearch through chat, and add internet access to your OpenClaw setup.</td>
 </tr>
 </table>
 
@@ -64,9 +64,9 @@
 
 ---
 
-## Why Agent Reach?
+## Why autoresearch?
 
-**Agent Reach connects your agent to the internet for real, giving it the platforms and abilities it can't reach on its own.**
+**autoresearch connects your agent to the internet for real, giving it the platforms and abilities it can't reach on its own.**
 
 CLI agents such as Claude Code, Codex, Hermes Agent and OpenClaw come with web search and page fetching, but they mostly can't reach:
 
@@ -75,18 +75,18 @@ CLI agents such as Claude Code, Codex, Hermes Agent and OpenClaw come with web s
 - **Chinese platforms**: Bilibili, XiaoHongShu, V2EX and Xueqiu, which general search covers poorly.
 - **Clean structured data**: Xueqiu quotes, V2EX topics and replies, GitHub repos and issues, already cleaned up.
 
-Agent Reach installs and tests the tools behind these platforms for you, so your agent can use them with one command:
+autoresearch installs and tests the tools behind these platforms for you, so your agent can use them with one command:
 
 ```bash
-agent-reach channels                          # which channels exist and what each can do
-agent-reach youtube search "LLM agents"       # agent-reach <channel> <action> [args]
-agent-reach read https://www.v2ex.com/t/123   # picks the channel from the link
+autoresearch channels                          # which channels exist and what each can do
+autoresearch youtube search "LLM agents"       # autoresearch <channel> <action> [args]
+autoresearch read https://www.v2ex.com/t/123   # picks the channel from the link
 ```
 
 ### ✅ Before you start, you might want to know
 
 - **Which agents?** Every agent.
-- **Does it touch my browser and accounts?** Login channels use Agent Reach's own browser, in the background without windows. The first time a site is used, that site's login is copied over from your Chrome; your browser is not changed and passwords are never read. The copied login is usually your main account, so switching to a secondary one is recommended, see Security below. Details: [session setup](../agent_reach/skill/references/sessions.md).
+- **Does it touch my browser and accounts?** Login channels use autoresearch's own browser, in the background without windows. The first time a site is used, that site's login is copied over from your Chrome; your browser is not changed and passwords are never read. The copied login is usually your main account, so switching to a secondary one is recommended, see Security below. Details: [session setup](../autoresearch/skill/references/sessions.md).
 
 ---
 
@@ -122,7 +122,7 @@ This table reflects the current release.
 Send this to your agent:
 
 ```
-Install Agent Reach: https://raw.githubusercontent.com/Panniantong/Agent-Reach/main/docs/install.md
+Install autoresearch: https://raw.githubusercontent.com/Code7unner/autoresearch/main/docs/install.md
 ```
 
 Whether you're installing or upgrading, this one command is all you need.
@@ -135,23 +135,23 @@ The agent does the rest. Along the way you may be asked to:
 
 About logins: some platforms reuse the logins already on your computer. Want a specific account instead, such as a secondary one? Just tell your agent. The agent never logs in for you and never asks for your password.
 
-> ⚠️ The PyPI package named `agent-reach` is NOT this project. Don't install it from PyPI; use the GitHub URL in install.md.
+> ⚠️ The PyPI package named `autoresearch` is NOT this project. Don't install it from PyPI; use the GitHub URL in install.md.
 
 ---
 
 ## After Install: Managing It
 
-Everything Agent Reach installs (each channel's tools, logins and settings) lives in one folder on your computer (`~/.agent-reach/`) instead of being scattered around. That makes upgrading, managing and removing it easy: one sentence does it.
+Everything autoresearch installs (each channel's tools, logins and settings) lives in one folder on your computer (`~/.autoresearch/`) instead of being scattered around. That makes upgrading, managing and removing it easy: one sentence does it.
 
 Just tell your agent in plain words:
 
 | You say | What it does |
 |---|---|
-| "How is Agent Reach doing?" | tells you which channels work right now, and which worked before but broke since |
+| "How is autoresearch doing?" | tells you which channels work right now, and which worked before but broke since |
 | "Add Xiaohongshu" / "Remove Xiaohongshu" | turns it on and installs what it needs / turns it off and clears its login and private tools |
 | "My Xiaohongshu login expired" / "Switch accounts" / "Log out" | opens a login window where you sign in yourself / clears that site's login |
-| "Upgrade Agent Reach" | updates the program and every channel's tools in one go, and tells you anything left to do |
-| "Uninstall Agent Reach" | lists what would be removed first, and removes it once you confirm |
+| "Upgrade autoresearch" | updates the program and every channel's tools in one go, and tells you anything left to do |
+| "Uninstall autoresearch" | lists what would be removed first, and removes it once you confirm |
 | "Let my other AI use it too" | gives that AI its own copy of the instructions |
 
 When something goes wrong, your agent tells you which platform, why, and what to do next. Common problems: [troubleshooting.md](troubleshooting.md).
@@ -166,7 +166,7 @@ Each action on each platform has an ordered list of tools to try. Reading a Bili
 
 ```mermaid
 flowchart LR
-    A[Agent] -->|agent-reach channel action| B[Agent Reach]
+    A[Agent] -->|autoresearch channel action| B[autoresearch]
     B --> C{try in order}
     C -->|preferred| D[upstream tool 1]
     C -->|fallback on failure| E[upstream tool 2]
@@ -175,7 +175,7 @@ flowchart LR
     F --> A
 ```
 
-Platforms change and tools break all the time. Switching tools only means updating that list; the way your agent uses Agent Reach stays the same.
+Platforms change and tools break all the time. Switching tools only means updating that list; the way your agent uses autoresearch stays the same.
 
 ---
 
@@ -185,11 +185,11 @@ Platforms change and tools break all the time. Switching tools only means updati
 - **It never logs in for you or asks for your password.** Some platforms reuse a login already on your computer (that one site only, your browser unchanged); a login window opens only when you really need to sign in again, and you do it yourself.
 - **The dedicated browser is open to this computer only**; other machines can't connect to it.
 - **Use a secondary account.** The reused login is usually your main account, and platforms may restrict accounts used for automation. To switch, just tell your agent.
-- **Never paste keys into a chat**: run `agent-reach configure groq-key` in your own terminal to enter one.
+- **Never paste keys into a chat**: run `autoresearch configure groq-key` in your own terminal to enter one.
 
 ### 🗑️ Uninstall
 
-Tell your agent "Uninstall Agent Reach". It lists what would be removed first and removes it once you confirm. Only what Agent Reach installed is removed; your other files and browsers stay. At the end it tells you how to remove the program itself.
+Tell your agent "Uninstall autoresearch". It lists what would be removed first and removes it once you confirm. Only what autoresearch installed is removed; your other files and browsers stay. At the end it tells you how to remove the program itself.
 
 ---
 
@@ -220,14 +220,14 @@ For collaboration, or to join the community group, add me on WeChat, or join our
 <p align="center">
   <img src="wechat-group-qr.jpg" width="280" alt="WeChat QR">
   &nbsp;&nbsp;
-  <a href="https://discord.gg/FN6hpGrYKg"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?style=for-the-badge&amp;logo=discord&amp;logoColor=white" alt="Join the Agent Reach Discord community"></a>
+  <a href="https://discord.gg/FN6hpGrYKg"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?style=for-the-badge&amp;logo=discord&amp;logoColor=white" alt="Join the autoresearch Discord community"></a>
 </p>
 
-> For bug reports and feature requests, please use [GitHub Issues](https://github.com/Panniantong/Agent-Reach/issues) — easier to track.
+> For bug reports and feature requests, please use [GitHub Issues](https://github.com/Code7unner/autoresearch/issues) — easier to track.
 
 ## No token or crypto affiliation
 
-Agent Reach has no official token, coin, investment product, fee-claim program, wallet connection, or Solana/Pump.fun project. Any crypto project using the Agent Reach name, GitHub URL, or author identity is not affiliated with this repository. Do not connect a wallet or claim fees based on messages, posts, or links that say otherwise.
+autoresearch has no official token, coin, investment product, fee-claim program, wallet connection, or Solana/Pump.fun project. Any crypto project using the autoresearch name, GitHub URL, or author identity is not affiliated with this repository. Do not connect a wallet or claim fees based on messages, posts, or links that say otherwise.
 
 ## License
 
@@ -237,8 +237,8 @@ Agent Reach has no official token, coin, investment product, fee-claim program, 
 
 [Agent Skills Hub](https://agentskillshub.top/) — Find Claude skills & MCP servers without guessing what's safe. Every one of 133,000+ entries is security-graded, quality-scored, and refreshed every 8 hours.
 
-[AtomGit mirror](https://atomgit.com/qq_51337814/Agent-Reach) — Synchronized AtomGit mirror for Agent Reach.
+[AtomGit mirror](https://atomgit.com/qq_51337814/autoresearch) — Synchronized AtomGit mirror for autoresearch.
 
 ## Star History
 
-<a href="https://www.star-history.com/?type=date&repos=Panniantong%2FAgent-Reach"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Panniantong/Agent-Reach&type=date&theme=dark&legend=top-left&sealed_token=K3_u-LJQTVURYu-38Tqa_VWJOSqMf_HbAw-QKSdGwEq6seqznugdIpXdSeztEdOutT40IBXwVxTmg8wS_OSygb5UWf1x8e-Fai6aygrjq6QH8vU09EcqQCN7atp-76HmxX-j9fnZ9NiSrLDNzK98TnXBFJ_Wb_y80I0nWr3O8DdGnLXFhAJgoNK3Jz8D" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Panniantong/Agent-Reach&type=date&legend=top-left&sealed_token=P2746KOq7grpS8Q-nrqEzci1-Z0-dOw-M3KEqju-l3TyF24NMyRDR7TnxdReJWlXyomoT4mjjqC28-2-c2G6CnzmS1hgYdEDiGPmLkmEqKP5tgjORXshdrUFxoSxTqmIKEMFFmGZUX1v3ec-q_XMyftTVWzluiQH7CvKoZ1uDKU3PJN05mO22u7qlLeG" /><img alt="Star History Chart" src="https://api.star-history.com/chart?repos=Panniantong/Agent-Reach&type=date&legend=top-left&sealed_token=P2746KOq7grpS8Q-nrqEzci1-Z0-dOw-M3KEqju-l3TyF24NMyRDR7TnxdReJWlXyomoT4mjjqC28-2-c2G6CnzmS1hgYdEDiGPmLkmEqKP5tgjORXshdrUFxoSxTqmIKEMFFmGZUX1v3ec-q_XMyftTVWzluiQH7CvKoZ1uDKU3PJN05mO22u7qlLeG" /></picture></a>
+<a href="https://www.star-history.com/?type=date&repos=Panniantong%2Fautoresearch"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Code7unner/autoresearch&type=date&theme=dark&legend=top-left&sealed_token=K3_u-LJQTVURYu-38Tqa_VWJOSqMf_HbAw-QKSdGwEq6seqznugdIpXdSeztEdOutT40IBXwVxTmg8wS_OSygb5UWf1x8e-Fai6aygrjq6QH8vU09EcqQCN7atp-76HmxX-j9fnZ9NiSrLDNzK98TnXBFJ_Wb_y80I0nWr3O8DdGnLXFhAJgoNK3Jz8D" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Code7unner/autoresearch&type=date&legend=top-left&sealed_token=P2746KOq7grpS8Q-nrqEzci1-Z0-dOw-M3KEqju-l3TyF24NMyRDR7TnxdReJWlXyomoT4mjjqC28-2-c2G6CnzmS1hgYdEDiGPmLkmEqKP5tgjORXshdrUFxoSxTqmIKEMFFmGZUX1v3ec-q_XMyftTVWzluiQH7CvKoZ1uDKU3PJN05mO22u7qlLeG" /><img alt="Star History Chart" src="https://api.star-history.com/chart?repos=Code7unner/autoresearch&type=date&legend=top-left&sealed_token=P2746KOq7grpS8Q-nrqEzci1-Z0-dOw-M3KEqju-l3TyF24NMyRDR7TnxdReJWlXyomoT4mjjqC28-2-c2G6CnzmS1hgYdEDiGPmLkmEqKP5tgjORXshdrUFxoSxTqmIKEMFFmGZUX1v3ec-q_XMyftTVWzluiQH7CvKoZ1uDKU3PJN05mO22u7qlLeG" /></picture></a>

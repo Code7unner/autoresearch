@@ -5,11 +5,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from agent_reach.channels.linkedin import LinkedInChannel
-from agent_reach.channels.web import WebChannel
-from agent_reach.runtime import cli, manage, state, tools
-from agent_reach.runtime.dispatch import run_action
-from agent_reach.runtime.result import ReachError, make_item
+from autoresearch.channels.linkedin import LinkedInChannel
+from autoresearch.channels.web import WebChannel
+from autoresearch.runtime import cli, manage, state, tools
+from autoresearch.runtime.dispatch import run_action
+from autoresearch.runtime.result import ReachError, make_item
 
 URL = "https://www.linkedin.com/jobs/view/data-engineer-123"
 TEXT = "Design data pipelines with Python and SQL. " * 20
@@ -23,7 +23,7 @@ def public_search(monkeypatch):
 
 
 def test_public_success_never_installs_binds_or_opens_a_browser(monkeypatch, public_search):
-    from agent_reach.runtime import browser, dispatch
+    from autoresearch.runtime import browser, dispatch
     for module, name in ((manage, "add"), (tools, "ensure"), (browser, "ensure_running"), (dispatch, "query_slot")):
         monkeypatch.setattr(module, name, Mock(side_effect=AssertionError("public query touched browser setup")))
     monkeypatch.setattr(LinkedInChannel, "_jobs", Mock(side_effect=AssertionError("used site tool")))
@@ -140,7 +140,7 @@ def test_read_url_uses_the_same_public_first_route(monkeypatch, capsys):
 
 
 def test_new_policy_leaves_comments_subtitles_and_user_search_semantics_unchanged():
-    from agent_reach.channels import get_all_channels
+    from autoresearch.channels import get_all_channels
     for ch in get_all_channels():
         for action in ch.actions:
             if action.name not in {"search", "jobs", "read"} or ch.name == "instagram":

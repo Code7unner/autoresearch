@@ -3,13 +3,13 @@ from unittest.mock import Mock
 
 import pytest
 
-from agent_reach.backends.opencli import _opencli_error, opencli_call
-from agent_reach.channels.base import Action, Channel, Param
-from agent_reach.channels.boss import BossChannel
-from agent_reach.runtime import manage, state
-from agent_reach.runtime.dispatch import run_action
-from agent_reach.runtime.result import ReachError
-from agent_reach.runtime.run import CommandFailed
+from autoresearch.backends.opencli import _opencli_error, opencli_call
+from autoresearch.channels.base import Action, Channel, Param
+from autoresearch.channels.boss import BossChannel
+from autoresearch.runtime import manage, state
+from autoresearch.runtime.dispatch import run_action
+from autoresearch.runtime.result import ReachError
+from autoresearch.runtime.run import CommandFailed
 
 
 @pytest.mark.parametrize(
@@ -26,9 +26,9 @@ def test_error_classification_precedence(message, code):
 
 
 def test_opencli_never_retries_navigation(monkeypatch):
-    monkeypatch.setattr("agent_reach.runtime.browser_binding.environment", lambda _: {"OPENCLI_PROFILE": "owned"})
+    monkeypatch.setattr("autoresearch.runtime.browser_binding.environment", lambda _: {"OPENCLI_PROFILE": "owned"})
     run = Mock(side_effect=CommandFailed("UPSTREAM_BROKEN", "failed", stderr="Navigation rejected"))
-    monkeypatch.setattr("agent_reach.runtime.run.run_cmd", run)
+    monkeypatch.setattr("autoresearch.runtime.run.run_cmd", run)
     with pytest.raises(ReachError):
         opencli_call("boss", ["search", "Python"], timeout=1)
     assert run.call_count == 1
@@ -84,13 +84,13 @@ def test_boss_native_cdp_maps_results(monkeypatch):
     import json
     ch = BossChannel()
     assert ("boss-agent-cli", "_cli_search") in ch.actions[0].backends
-    monkeypatch.setattr("agent_reach.runtime.onboarding.require_boss_cdp", lambda: "http://127.0.0.1:9222")
-    monkeypatch.setattr("agent_reach.channels.boss.resolve", lambda _: "/test/bin/boss")
+    monkeypatch.setattr("autoresearch.runtime.onboarding.require_boss_cdp", lambda: "http://127.0.0.1:9222")
+    monkeypatch.setattr("autoresearch.channels.boss.resolve", lambda _: "/test/bin/boss")
     calls = []
     def run(argv, **kwargs):
         calls.append(argv)
         return json.dumps({"ok": True, "data": [{"title": "Engineer", "company": "Company", "job_id": "test"}]})
-    monkeypatch.setattr("agent_reach.channels.boss.run_cmd", run)
+    monkeypatch.setattr("autoresearch.channels.boss.run_cmd", run)
     out = run_action(ch, "search", {"query": "Python", "limit": 1}, only_backend="boss-agent-cli")
     assert out["ok"] and out["items"][0]["author"] == "Company"
     payload = json.loads(calls[0][-1])
@@ -107,7 +107,7 @@ def test_invalid_budget_cannot_start_work(timeout):
 
 
 def test_profile_lock_is_released_and_other_profiles_independent():
-    from agent_reach.runtime.browser_binding import execution_lock
+    from autoresearch.runtime.browser_binding import execution_lock
 
     with execution_lock("one"):
         with pytest.raises(ReachError) as exc:
@@ -142,10 +142,10 @@ def test_search_checks_stop_after_platform_block(monkeypatch):
 
 
 def test_boss_native_risk_stops_without_retry(monkeypatch):
-    monkeypatch.setattr("agent_reach.runtime.onboarding.require_boss_cdp", lambda: "http://127.0.0.1:9222")
-    monkeypatch.setattr("agent_reach.channels.boss.resolve", lambda _: "/test/bin/boss")
+    monkeypatch.setattr("autoresearch.runtime.onboarding.require_boss_cdp", lambda: "http://127.0.0.1:9222")
+    monkeypatch.setattr("autoresearch.channels.boss.resolve", lambda _: "/test/bin/boss")
     run = Mock(return_value=json.dumps({"ok": False, "error": {"code": "ACCOUNT_RISK", "message": "environment risk code 37"}}))
-    monkeypatch.setattr("agent_reach.channels.boss.run_cmd", run)
+    monkeypatch.setattr("autoresearch.channels.boss.run_cmd", run)
     out = run_action(BossChannel(), "search", {"query": "Python"})
     assert out["error"]["code"] == "PLATFORM_BLOCKED"
     assert run.call_count == 1
@@ -222,7 +222,7 @@ def test_direct_dispatch_cannot_bypass_confirmed_platform_cooldown():
 
 
 def test_browser_pacing_respects_budget_without_claiming_platform_rate_limit(monkeypatch):
-    from agent_reach.runtime import dispatch
+    from autoresearch.runtime import dispatch
 
     ch = SearchChannel()
     ch.actions = (Action("search", "search", (Param("query", "query"),),

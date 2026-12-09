@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_reach.runtime import run, tools
-from agent_reach.runtime.result import BAD_INPUT, ReachError
+from autoresearch.runtime import run, tools
+from autoresearch.runtime.result import BAD_INPUT, ReachError
 
 
 def test_run_cmd_bypasses_npm_shim_for_windows_metacharacters(tmp_path, monkeypatch):

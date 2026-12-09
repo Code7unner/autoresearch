@@ -15,10 +15,10 @@ from pathlib import Path
 
 import pytest
 
-from agent_reach.channels.base import Action, Channel, Param
-from agent_reach.runtime import browser, manage, state, tools, update_notice
-from agent_reach.runtime.result import ReachError
-from agent_reach.utils.paths import home_dir
+from autoresearch.channels.base import Action, Channel, Param
+from autoresearch.runtime import browser, manage, state, tools, update_notice
+from autoresearch.runtime.result import ReachError
+from autoresearch.utils.paths import home_dir
 
 
 class _Base(Channel):
@@ -155,7 +155,7 @@ def test_private_copy_wins_over_path(env):
 
 
 def test_install_records_the_installed_version_and_upgrade_reinstalls(env):
-    assert tools.ensure("bili-cli") == {"tool": "bili-cli", "owner": "agent-reach", "scope": "private",
+    assert tools.ensure("bili-cli") == {"tool": "bili-cli", "owner": "autoresearch", "scope": "private",
                                          "version": "1.2.3"}
     tools.ensure("bili-cli")
     assert env["installs"] == ["bili-cli"], "an installed tool is not reinstalled by add"
@@ -168,7 +168,7 @@ def test_install_records_the_installed_version_and_upgrade_reinstalls(env):
 def test_old_record_without_version_gets_one_without_reinstall(env):
     tools.ensure("bili-cli")
     data = state.load()
-    data["tools"]["bili-cli"] = {"spec": "bilibili-cli==0.6.2", "owner": "agent-reach", "scope": "private"}
+    data["tools"]["bili-cli"] = {"spec": "bilibili-cli==0.6.2", "owner": "autoresearch", "scope": "private"}
     state.save(data)
     assert tools.ensure("bili-cli")["version"] == "1.2.3"
     assert env["installs"] == ["bili-cli"]
@@ -188,7 +188,7 @@ def test_install_spec_uses_tested_versions_or_floor_and_exclude():
     "user_version, allow, expect_install, expect_owner, expect_version",
     [("1.9.0", False, [], "user", "1.9.0"),
      ("1.8.0", True, [("user-upgrade", "opencli")], "user", "1.9.0"),
-     (None, False, ["opencli"], "agent-reach", "1.8.7")],
+     (None, False, ["opencli"], "autoresearch", "1.8.7")],
 )
 def test_singleton_reuses_user_copy_and_upgrades_only_with_consent(
     env, user_version, allow, expect_install, expect_owner, expect_version
@@ -226,7 +226,7 @@ def test_add_installs_missing_prerequisite_privately(env):
     out = manage.add("needy")
     assert out["added"] is True and env["installs"] == ["ffmpeg"]
     assert tools.ffmpeg_path() == str(tools._private_bin(tools.TOOLS["ffmpeg"], "ffmpeg"))
-    assert state.load()["tools"]["ffmpeg"] == {"owner": "agent-reach", "scope": "private", "version": "1.2.3"}
+    assert state.load()["tools"]["ffmpeg"] == {"owner": "autoresearch", "scope": "private", "version": "1.2.3"}
     assert "needy" in state.load()["channels"]
 
 
@@ -240,14 +240,14 @@ def test_npm_tool_gets_private_node_first(env):
     out = manage.add("linky")
     assert env["installs"] == ["node", "mcporter"]
     assert {t: e["version"] for t, e in state.load()["tools"].items()} == {"node": "1.2.3", "mcporter": "1.2.3"}
-    assert "agent-reach login linky" in out["next"]
+    assert "autoresearch login linky" in out["next"]
 
 
 def test_browser_channel_add_never_opens_login_and_explicit_dedicated_remove_cleans_up(env):
     out = manage.add("site")
     assert "ensure_chrome" in env["calls"]
     assert env["calls"] == ["ensure_chrome", "setup"]
-    assert "If access requires login" in out["next"] and "agent-reach login site" in out["next"]
+    assert "If access requires login" in out["next"] and "autoresearch login site" in out["next"]
     assert out["capability_summary"]["channels"][0]["reach_status"] == "unverified"
     manage.add("site2")
     browser.profile_dir().mkdir(parents=True)
@@ -294,7 +294,7 @@ def test_default_channel_can_be_removed_and_stays_removed(env):
 def test_sync_upgrades_prunes_drops_and_reports(env):
     manage.add("bili")
     data = state.load()
-    data["tools"]["old-tool"] = {"owner": "agent-reach", "scope": "private", "version": "0.1.0"}
+    data["tools"]["old-tool"] = {"owner": "autoresearch", "scope": "private", "version": "0.1.0"}
     data["tools"]["user-thing"] = {"owner": "user", "scope": "global", "version": "1.0.0"}
     data["channels"]["xiaoyuzhou"] = {"added_at": "2026-01-01T00:00:00Z"}
     data["checks"]["bili"] = {"at": state.now(), "actions": {"search": False}, "codes": {"search": "NEED_LOGIN"},
@@ -347,7 +347,7 @@ def test_update_from_a_non_uv_install_moves_itself_to_uv(env, monkeypatch, tmp_p
         def __init__(self, stdout=""):
             self.returncode, self.stdout, self.stderr = 0, stdout, ""
 
-    exe = tmp_path / ("agent-reach.exe" if os.name == "nt" else "agent-reach")
+    exe = tmp_path / ("autoresearch.exe" if os.name == "nt" else "autoresearch")
 
     def run(cmd, **kw):
         calls.append(cmd)
@@ -376,52 +376,52 @@ def test_migration_suggests_channels_from_the_old_config(env):
 
 
 def test_upgrade_report_explains_the_move_from_1_5():
-    from agent_reach.runtime import onboarding
+    from autoresearch.runtime import onboarding
     assert onboarding._upgrade_lines({"migration": None}) == []
     text = "\n".join(onboarding._upgrade_lines({
         "migration": {"suggested_channels": ["twitter"]},
         "old_copies": {"removed": [], "failed": [{"kind": "pipx", "path": "/x"}]}}))
-    assert "1.5" in text and "X / Twitter" in text and "pipx uninstall agent-reach" in text
+    assert "1.5" in text and "X / Twitter" in text and "pipx uninstall autoresearch" in text
 
 
 def _old_venv(root):
     site = root / ("Lib/site-packages" if os.name == "nt" else "lib/python3.12/site-packages")
-    (site / "agent_reach").mkdir(parents=True)
+    (site / "autoresearch").mkdir(parents=True)
     return root
 
 
 def test_old_pipx_copy_and_its_launcher_are_removed(monkeypatch, tmp_path):
-    from agent_reach.runtime import legacy
+    from autoresearch.runtime import legacy
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.delenv("PIPX_HOME", raising=False)
     monkeypatch.delenv("PIPX_BIN_DIR", raising=False)
     monkeypatch.setattr(legacy, "_pipx_reported_venvs", lambda: "")
-    venv = _old_venv(tmp_path / ".local" / "pipx" / "venvs" / "agent-reach")
+    venv = _old_venv(tmp_path / ".local" / "pipx" / "venvs" / "autoresearch")
     (venv / "bin").mkdir()
-    (venv / "bin" / "agent-reach").write_text("")
-    shim = tmp_path / ".local" / "bin" / "agent-reach"
+    (venv / "bin" / "autoresearch").write_text("")
+    shim = tmp_path / ".local" / "bin" / "autoresearch"
     shim.parent.mkdir(parents=True)
     if os.name != "nt":  # pipx links its launcher on macOS/Linux; on Windows uv overwrites the copy
-        shim.symlink_to(venv / "bin" / "agent-reach")
-    (tmp_path / ".agent-reach-venv").mkdir()  # a venv without Agent Reach is not ours to touch
+        shim.symlink_to(venv / "bin" / "autoresearch")
+    (tmp_path / ".autoresearch-venv").mkdir()  # a venv without autoresearch is not ours to touch
     assert [i["kind"] for i in legacy.find()] == ["pipx"]
     out = legacy.remove()
     assert len(out["removed"]) == 1 and not venv.exists() and not shim.is_symlink()
-    assert (tmp_path / ".agent-reach-venv").is_dir()
+    assert (tmp_path / ".autoresearch-venv").is_dir()
 
 
-def test_old_shared_venv_only_loses_agent_reach(monkeypatch, tmp_path):
-    from agent_reach.runtime import legacy
+def test_old_shared_venv_only_loses_autoresearch(monkeypatch, tmp_path):
+    from autoresearch.runtime import legacy
     monkeypatch.setattr(legacy, "_pipx_reported_venvs", lambda: "")
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.delenv("PIPX_HOME", raising=False)
-    venv = _old_venv(tmp_path / ".agent-reach-venv")
+    venv = _old_venv(tmp_path / ".autoresearch-venv")
     ran = []
     monkeypatch.setattr(legacy.subprocess, "run",
                         lambda cmd, **k: ran.append(cmd) or type("P", (), {"returncode": 0})())
     out = legacy.remove()
     assert len(out["removed"]) == 1 and venv.is_dir()  # the venv stays; only the package is uninstalled
-    assert ran[0][-4:] == ["uninstall", "-y", "-q", "agent-reach"]
+    assert ran[0][-4:] == ["uninstall", "-y", "-q", "autoresearch"]
 
 
 def test_update_without_new_release_still_upgrades_tools(env, monkeypatch):
@@ -438,7 +438,7 @@ def test_update_without_new_release_still_upgrades_tools(env, monkeypatch):
 
 
 def _cli_json(capsys, argv):
-    from agent_reach.runtime import cli
+    from autoresearch.runtime import cli
 
     cli.main(argv)
     return json.loads(capsys.readouterr().out.strip().splitlines()[-1])
@@ -501,7 +501,7 @@ def test_doctor_states(env):
 
 def test_doctor_reports_missing_tool_and_shows_versions(env):
     manage.add("bili")
-    assert {"tool": "bili-cli", "owner": "agent-reach", "scope": "private", "version": "1.2.3"} in manage.doctor()["tools"]
+    assert {"tool": "bili-cli", "owner": "autoresearch", "scope": "private", "version": "1.2.3"} in manage.doctor()["tools"]
     tools.remove_private("bili-cli")
     assert _status("bili") == "needs_setup"
 
@@ -554,7 +554,7 @@ def test_setup_adds_default_channels_and_survives_a_failing_install(env, monkeyp
     assert by_name["web"]["ok"] is True
     assert by_name["broken"]["ok"] is False and by_name["broken"]["error"]["code"] == "UPSTREAM_BROKEN"
     assert "prerequisites" not in result, "prerequisites are installed, not reported"
-    assert result["logins"] == [{"channel": "broken", "command": "agent-reach login broken",
+    assert result["logins"] == [{"channel": "broken", "command": "autoresearch login broken",
                                   "when": "only_if_required"}]
     optional = {c["channel"]: c["needs"] for c in result["optional_channels"]}
     assert set(optional) == {"bili", "bili2", "needy", "site", "site2", "linky"}
@@ -573,7 +573,7 @@ def test_setup_adds_default_channels_and_survives_a_failing_install(env, monkeyp
 
 
 def test_setup_text_displays_compact_capability_table_and_keeps_json_mode(env, capsys, monkeypatch):
-    from agent_reach.runtime import cli, onboarding
+    from autoresearch.runtime import cli, onboarding
 
     monkeypatch.setattr(onboarding, '_local_greeting', lambda: '早上好呀，想搜点什么？☀️')
 
@@ -613,7 +613,7 @@ def test_setup_receipt_never_overwrites_a_linked_foreign_file(env, tmp_path):
 def test_uninstall_removes_only_what_we_own(env):
     manage.add("bili")
     root = state.root()
-    from agent_reach.config import Config
+    from autoresearch.config import Config
     Config().set("test", 1)
     (root / "my-notes").mkdir()
     (root / "tools" / "someone-elses-tool").mkdir(parents=True)
@@ -642,13 +642,13 @@ def test_skill_lists_every_channel_and_has_no_placeholders(env):
         assert "{{" not in text
         for ch in env["chans"]:
             assert f"| {ch.name} |" in text
-        assert "Agent Reach MCP" in text
+        assert "autoresearch MCP" in text
         assert "references/*.md" in text
 
 
 def _seed_our_copy(path):
     path.mkdir(parents=True)
-    (path / "SKILL.md").write_text("---\nname: agent-reach\ndescription: old\n---\nold\n")
+    (path / "SKILL.md").write_text("---\nname: autoresearch\ndescription: old\n---\nold\n")
     (path / "references").mkdir()
 
 
@@ -674,11 +674,11 @@ def test_skill_one_real_copy_linked_only_for_present_ais(env):
     for d in (".claude", ".codex", ".openclaw"):
         (home / d).mkdir()
     result = manage.place_skill()
-    real = home / ".agents" / "skills" / "agent-reach"
+    real = home / ".agents" / "skills" / "autoresearch"
     assert (real / "SKILL.md").is_file()
     for name in ("sessions.md", "maintenance.md"):
         assert (real / "references" / name).is_file()
-    for link in (home / ".claude" / "skills" / "agent-reach", home / ".openclaw" / "skills" / "agent-reach"):
+    for link in (home / ".claude" / "skills" / "autoresearch", home / ".openclaw" / "skills" / "autoresearch"):
         assert link.is_symlink() and os.path.realpath(link) == os.path.realpath(real)
     assert not (home / ".codex" / "skills").exists(), "codex reads ~/.agents/skills itself"
     assert not (home / ".cursor").exists(), "absent AIs get nothing"
@@ -688,12 +688,12 @@ def test_skill_one_real_copy_linked_only_for_present_ais(env):
 
 def test_skill_replaces_our_old_copy_but_not_a_foreign_one(env):
     home = home_dir()
-    ours = home / ".claude" / "skills" / "agent-reach"
+    ours = home / ".claude" / "skills" / "autoresearch"
     _seed_our_copy(ours)
-    foreign = home / ".cursor" / "skills" / "agent-reach"
+    foreign = home / ".cursor" / "skills" / "autoresearch"
     foreign.mkdir(parents=True)
     (foreign / "SKILL.md").write_text("---\nname: someone-else\n---\n")
-    native_old = home / ".codex" / "skills" / "agent-reach"
+    native_old = home / ".codex" / "skills" / "autoresearch"
     _seed_our_copy(native_old)
     result = manage.place_skill()
     assert ours.is_dir() and not ours.is_symlink()
@@ -711,13 +711,13 @@ def test_skill_falls_back_to_a_copy_without_symlink_rights(env, monkeypatch):
 
     monkeypatch.setattr(type(home), "symlink_to", no_symlinks)
     result = manage.place_skill()
-    copy = home / ".claude" / "skills" / "agent-reach"
+    copy = home / ".claude" / "skills" / "autoresearch"
     assert not copy.is_symlink() and (copy / "SKILL.md").is_file()
     for name in ("sessions.md", "maintenance.md", "capabilities.md"):
         assert (copy / "references" / name).read_text(encoding="utf-8") == (
             manage.skill_dir() / "references" / name).read_text(encoding="utf-8")
     assert result["copies"] == [str(copy)] and result["links"] == []
-    (copy / "SKILL.md").write_text("---\nname: agent-reach\n---\nstale\n")
+    (copy / "SKILL.md").write_text("---\nname: autoresearch\n---\nstale\n")
     manage.place_skill()
     assert "stale" not in (copy / "SKILL.md").read_text(encoding="utf-8"), "update refreshes recorded copies"
     manage.uninstall()
@@ -730,16 +730,16 @@ def test_skill_link_for_an_unlisted_ai_and_uninstall_removes_everything(env):
     manage.place_skill()
     other = home / "my-ai" / "skills"
     manage.link_skill(str(other))
-    assert (other / "agent-reach").is_symlink()
+    assert (other / "autoresearch").is_symlink()
     manage.place_skill()
-    stray = home / ".gemini" / "skills" / "agent-reach"
+    stray = home / ".gemini" / "skills" / "autoresearch"
     stray.parent.mkdir(parents=True)
-    stray.symlink_to(home / ".agents" / "skills" / "agent-reach")
-    assert (other / "agent-reach").is_symlink(), "update keeps recorded links"
+    stray.symlink_to(home / ".agents" / "skills" / "autoresearch")
+    assert (other / "autoresearch").is_symlink(), "update keeps recorded links"
     manage.uninstall()
     assert stray.is_symlink(), "unrecorded shortcut is retained"
-    for p in (other / "agent-reach", home / ".claude" / "skills" / "agent-reach",
-              home / ".agents" / "skills" / "agent-reach"):
+    for p in (other / "autoresearch", home / ".claude" / "skills" / "autoresearch",
+              home / ".agents" / "skills" / "autoresearch"):
         assert not p.exists() and not p.is_symlink()
 
 
@@ -747,7 +747,7 @@ def test_skill_link_for_an_unlisted_ai_and_uninstall_removes_everything(env):
 
 
 def test_configure_saves_known_keys_only(env):
-    from agent_reach.config import Config
+    from autoresearch.config import Config
 
     manage.configure("groq-key", "gsk_test")
     assert Config(read_only=True).get("groq_api_key") == "gsk_test"
@@ -756,7 +756,7 @@ def test_configure_saves_known_keys_only(env):
 
 
 def test_configure_browser_port_moves_the_dedicated_browser(env, monkeypatch):
-    from agent_reach.runtime import browser
+    from autoresearch.runtime import browser
 
     assert browser.configured_port() == browser.DEFAULT_CDP_PORT
     for bad in ("80", "70000", "abc", "9333x", "9²"):
@@ -771,7 +771,7 @@ def test_configure_browser_port_moves_the_dedicated_browser(env, monkeypatch):
 
 
 def test_browser_port_change_lifts_pauses_for_browser_channels_only(env, monkeypatch):
-    from agent_reach.runtime import browser
+    from autoresearch.runtime import browser
 
     monkeypatch.setattr(browser, "watcher_running", lambda: False)
     before = {name: manage.fingerprint(name) for name in ("site", "web")}
@@ -805,18 +805,18 @@ def test_remove_browser_channel_forgets_grants_and_only_its_login(env):
 def test_setup_reports_legacy_mcp_without_editing_external_configuration(env):
     path=home_dir()/".cursor"/"mcp.json"
     path.parent.mkdir()
-    entry={"command":"/test/agent-reach","args":["mcp"]}
-    path.write_text(json.dumps({"mcpServers":{"agent-reach":entry,"keep":{"command":"other"}}}))
+    entry={"command":"/test/autoresearch","args":["mcp"]}
+    path.write_text(json.dumps({"mcpServers":{"autoresearch":entry,"keep":{"command":"other"}}}))
     state.mutate(lambda data:data.update(mcp={"cursor":{"path":str(path),"entry":entry}}))
     result = manage.setup()
-    assert json.loads(path.read_text())["mcpServers"]["agent-reach"] == entry
+    assert json.loads(path.read_text())["mcpServers"]["autoresearch"] == entry
     assert result["user_actions"] and "mcp" in state.load()
 
 
 def test_setup_preserves_unowned_or_changed_mcp_configuration(env):
     path=home_dir()/".cursor"/"mcp.json"
     path.parent.mkdir()
-    original=json.dumps({"mcpServers":{"agent-reach":{"command":"foreign"}}})
+    original=json.dumps({"mcpServers":{"autoresearch":{"command":"foreign"}}})
     path.write_text(original)
     manage.setup()
     assert path.read_text()==original
@@ -833,7 +833,7 @@ def test_setup_prunes_only_our_retired_mcp_transport(env, owner):
 
 
 def test_retired_mcp_cleanup_preserves_changed_private_path(env, monkeypatch):
-    from agent_reach.utils import paths
+    from autoresearch.utils import paths
     path = home_dir() / ".cursor/mcp.json"
     path.parent.mkdir()
     path.write_text("unchanged")
@@ -851,13 +851,13 @@ def test_skill_unlink_survives_update_until_linked_again(env):
     manage.place_skill()
     claude = home / ".claude" / "skills"
     manage.unlink_skill(str(claude))
-    assert not (claude / "agent-reach").exists() and not (claude / "agent-reach").is_symlink()
+    assert not (claude / "autoresearch").exists() and not (claude / "autoresearch").is_symlink()
     manage.place_skill()
-    assert not (claude / "agent-reach").is_symlink(), "setup/update respect the opt-out"
-    assert (home / ".agents" / "skills" / "agent-reach" / "SKILL.md").is_file(), "the real copy stays"
+    assert not (claude / "autoresearch").is_symlink(), "setup/update respect the opt-out"
+    assert (home / ".agents" / "skills" / "autoresearch" / "SKILL.md").is_file(), "the real copy stays"
     with pytest.raises(ReachError):
         manage.unlink_skill(str(home / ".agents" / "skills"))
-    foreign = home / "other" / "skills" / "agent-reach"
+    foreign = home / "other" / "skills" / "autoresearch"
     foreign.mkdir(parents=True)
     (foreign / "SKILL.md").write_text("---\nname: something-else\n---\n")
     with pytest.raises(ReachError):
@@ -865,7 +865,7 @@ def test_skill_unlink_survives_update_until_linked_again(env):
     assert foreign.is_dir(), "a foreign skill is never removed"
     manage.link_skill(str(claude))
     manage.place_skill()
-    assert (claude / "agent-reach").is_symlink(), "link clears the opt-out"
+    assert (claude / "autoresearch").is_symlink(), "link clears the opt-out"
 
 
 @pytest.mark.parametrize("method", ["uv", "other"])
@@ -878,14 +878,14 @@ def test_update_reports_failed_new_copy_before_removing_old_install(
     env, monkeypatch, tmp_path, capsys, method, returncode, payload
 ):
     """A downloaded release is not a successful update until its setup/sync succeeds."""
-    from agent_reach.runtime import cli
+    from autoresearch.runtime import cli
 
     monkeypatch.setattr(manage, "update_check", lambda: {
         "current": "2.0.0", "latest": "2.0.1", "update_available": True,
     })
     monkeypatch.setattr(manage, "install_method", lambda: method)
     monkeypatch.setattr(manage.tools, "resolve", lambda c: "/fake/uv" if c == "uv" else None)
-    exe = tmp_path / ("agent-reach.exe" if os.name == "nt" else "agent-reach")
+    exe = tmp_path / ("autoresearch.exe" if os.name == "nt" else "autoresearch")
     monkeypatch.setattr(manage.shutil, "which", lambda c: str(exe))
     calls = []
 

@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from agent_reach.runtime import browser, cdp, cli, state
-from agent_reach.runtime.result import ReachError
+from autoresearch.runtime import browser, cdp, cli, state
+from autoresearch.runtime.result import ReachError
 
 
 def test_unmanaged_debugging_port_is_never_closed_or_navigated(monkeypatch):
@@ -34,8 +34,8 @@ def test_retired_raw_import_flags_are_not_accepted(args, monkeypatch, capsys):
 def test_local_site_export_uses_the_unmodified_upstream_page_api(monkeypatch):
     from unittest.mock import Mock
 
-    from agent_reach.backends import opencli
-    from agent_reach.runtime import bridge, run
+    from autoresearch.backends import opencli
+    from autoresearch.runtime import bridge, run
     source = state.root() / "upstream/dist/src/daemon.js"
     module = source.parent / "browser/page.js"
     module.parent.mkdir(parents=True)
@@ -50,8 +50,8 @@ def test_local_site_export_uses_the_unmodified_upstream_page_api(monkeypatch):
 
 
 def test_site_export_reports_a_missing_bridge_without_reading_cookies(monkeypatch):
-    from agent_reach.backends import opencli
-    from agent_reach.runtime import bridge, run
+    from autoresearch.backends import opencli
+    from autoresearch.runtime import bridge, run
 
     monkeypatch.setattr(bridge, "status", lambda: {})
     monkeypatch.setattr(run, "run_cmd", lambda *a, **k: pytest.fail("read cookies without a Bridge"))
@@ -61,14 +61,14 @@ def test_site_export_reports_a_missing_bridge_without_reading_cookies(monkeypatc
 
     assert caught.value.code == "NEED_SETUP"
     assert "Bridge" in caught.value.message
-    assert "agent-reach browser setup" in caught.value.hint
+    assert "autoresearch browser setup" in caught.value.hint
 
 
 def test_automatic_reuse_copies_only_the_requested_site_and_reuses_cache(monkeypatch):
     from unittest.mock import Mock
 
-    from agent_reach.backends import opencli
-    from agent_reach.runtime import session_reuse
+    from autoresearch.backends import opencli
+    from autoresearch.runtime import session_reuse
     monkeypatch.setattr(browser, 'ensure_running', lambda: None)
     monkeypatch.setattr(browser, 'connected_contexts', lambda: ['daily', 'owned'])
     monkeypatch.setattr(browser, 'bound_context', lambda: 'owned')
@@ -88,7 +88,7 @@ def test_automatic_reuse_copies_only_the_requested_site_and_reuses_cache(monkeyp
 
 @pytest.mark.parametrize("bridge_available", [True, False])
 def test_saved_import_survives_an_hour_without_rereading_the_source(monkeypatch, bridge_available):
-    from agent_reach.runtime import bridge, session_reuse
+    from autoresearch.runtime import bridge, session_reuse
 
     saved = {'source': 'daily', 'copied_cookies': 1, 'cookie_snapshot': 1,
              'at': '2020-01-01T00:00:00Z'}
@@ -106,7 +106,7 @@ def test_saved_import_survives_an_hour_without_rereading_the_source(monkeypatch,
 def test_explicit_import_can_refresh_a_saved_snapshot(monkeypatch):
     from unittest.mock import Mock
 
-    from agent_reach.runtime import session_reuse
+    from autoresearch.runtime import session_reuse
 
     saved = {'source': 'daily', 'copied_cookies': 1, 'cookie_snapshot': 1, 'at': state.now()}
     state.mutate(lambda data: data.setdefault('session_reuse', {}).__setitem__('xiaohongshu', saved))
@@ -126,8 +126,8 @@ def test_explicit_import_can_refresh_a_saved_snapshot(monkeypatch):
 
 
 def test_multiple_local_accounts_are_not_guessed(monkeypatch):
-    from agent_reach.backends import opencli
-    from agent_reach.runtime import session_reuse
+    from autoresearch.backends import opencli
+    from autoresearch.runtime import session_reuse
     monkeypatch.setattr(browser,'ensure_running',lambda:None)
     monkeypatch.setattr(browser,'connected_contexts',lambda:['one','two'])
     monkeypatch.setattr(opencli,'export_site_cookies',lambda *args:[{'name':'sid','value':'test','domain':'.xiaohongshu.com'}])
@@ -137,7 +137,7 @@ def test_multiple_local_accounts_are_not_guessed(monkeypatch):
 
 
 def test_logout_blocks_automatic_session_revival(monkeypatch):
-    from agent_reach.runtime import session_reuse
+    from autoresearch.runtime import session_reuse
     monkeypatch.setattr(browser,'ensure_running',lambda:None)
     state.mutate(lambda data:data.update(session_reuse={'xiaohongshu':{'blocked':True}}))
     monkeypatch.setattr(session_reuse,'_source_cookies',lambda *a:pytest.fail('revived logged-out account'))
@@ -145,7 +145,7 @@ def test_logout_blocks_automatic_session_revival(monkeypatch):
 
 
 def test_selecting_another_source_keeps_explicit_logout_and_manual_login(monkeypatch):
-    from agent_reach.runtime import session_reuse
+    from autoresearch.runtime import session_reuse
     monkeypatch.setattr(browser,'bound_context',lambda:'owned')
     monkeypatch.setattr(browser,'connected_contexts',lambda:['daily','owned'])
     state.mutate(lambda data:data.update(session_reuse={
@@ -159,7 +159,7 @@ def test_selecting_another_source_keeps_explicit_logout_and_manual_login(monkeyp
 
 
 def test_unavailable_source_keeps_saved_destination_and_does_not_open_login(monkeypatch):
-    from agent_reach.runtime import session_reuse
+    from autoresearch.runtime import session_reuse
     monkeypatch.setattr(browser,'ensure_running',lambda:None)
     monkeypatch.setattr(browser,'connected_contexts',lambda:[])
     monkeypatch.setattr(browser,'start',lambda *a:pytest.fail('opened a login window'))
@@ -169,7 +169,7 @@ def test_unavailable_source_keeps_saved_destination_and_does_not_open_login(monk
 
 
 def test_explicit_import_without_a_source_login_fails_and_keeps_saved_state(monkeypatch):
-    from agent_reach.runtime import bridge, session_reuse
+    from autoresearch.runtime import bridge, session_reuse
     saved = {'source': 'daily', 'copied_cookies': 3, 'cookie_snapshot': 1, 'at': state.now()}
     state.mutate(lambda data: data.setdefault('session_reuse', {}).__setitem__('xiaohongshu', saved))
     monkeypatch.setattr(browser, 'ensure_running', lambda: None)
@@ -183,7 +183,7 @@ def test_explicit_import_without_a_source_login_fails_and_keeps_saved_state(monk
 
 
 def test_missing_bridge_is_not_recorded_as_an_empty_site_session(monkeypatch):
-    from agent_reach.runtime import bridge, session_reuse
+    from autoresearch.runtime import bridge, session_reuse
 
     monkeypatch.setattr(browser, "ensure_running", lambda: None)
     monkeypatch.setattr(bridge, "status", lambda: {})
@@ -194,12 +194,12 @@ def test_missing_bridge_is_not_recorded_as_an_empty_site_session(monkeypatch):
 
     assert caught.value.code == "NEED_SETUP"
     assert "Bridge" in caught.value.message
-    assert "agent-reach browser setup" in caught.value.hint
+    assert "autoresearch browser setup" in caught.value.hint
     assert "xiaohongshu" not in state.load().get("session_reuse", {})
 
 
 def test_site_snapshot_expires_destination_only_cookies_and_preserves_other_sites(monkeypatch):
-    from agent_reach.runtime import session_reuse
+    from autoresearch.runtime import session_reuse
     monkeypatch.setattr(browser,'ensure_running',lambda:None)
     monkeypatch.setattr(browser,'save_session',lambda:None)
     incoming=[{'name':'sid','value':'chosen','domain':'.xiaohongshu.com','path':'/'}]
@@ -223,7 +223,7 @@ def test_site_snapshot_expires_destination_only_cookies_and_preserves_other_site
 
 
 def test_site_import_failure_restores_previous_site_and_retains_saved_snapshot(monkeypatch):
-    from agent_reach.runtime import session_reuse
+    from autoresearch.runtime import session_reuse
     monkeypatch.setattr(browser,'ensure_running',lambda:None)
     monkeypatch.setattr(browser,'save_session',lambda:pytest.fail('saved a failed import'))
     monkeypatch.setattr(session_reuse,'_source_cookies',lambda *a:([{'name':'new','value':'incoming','domain':'.xiaohongshu.com'}],'daily'))
@@ -241,8 +241,8 @@ def test_site_import_failure_restores_previous_site_and_retains_saved_snapshot(m
 
 
 def test_dispatch_worker_reuses_session_without_relocking_the_calling_thread(monkeypatch):
-    from agent_reach.channels.xiaohongshu import XiaoHongShuChannel
-    from agent_reach.runtime import dispatch, run, session_reuse
+    from autoresearch.channels.xiaohongshu import XiaoHongShuChannel
+    from autoresearch.runtime import dispatch, run, session_reuse
     monkeypatch.setattr(browser, 'ensure_running', lambda: None)
     monkeypatch.setattr(browser, 'bound_context', lambda: 'owned')
     monkeypatch.setattr(browser, 'save_session', lambda: None)
@@ -253,8 +253,8 @@ def test_dispatch_worker_reuses_session_without_relocking_the_calling_thread(mon
 
 
 def test_dispatch_reports_missing_bridge_before_calling_the_site_backend(monkeypatch):
-    from agent_reach.channels.xiaohongshu import XiaoHongShuChannel
-    from agent_reach.runtime import bridge, dispatch, run
+    from autoresearch.channels.xiaohongshu import XiaoHongShuChannel
+    from autoresearch.runtime import bridge, dispatch, run
 
     monkeypatch.setattr(browser, "ensure_running", lambda: None)
     monkeypatch.setattr(browser, "bound_context", lambda: "owned")
@@ -266,7 +266,7 @@ def test_dispatch_reports_missing_bridge_before_calling_the_site_backend(monkeyp
 
     assert not result["ok"]
     assert result["error"]["code"] == "NEED_SETUP"
-    assert "agent-reach browser setup" in result["error"]["hint"]
+    assert "autoresearch browser setup" in result["error"]["hint"]
     assert result["meta"]["attempts"][0]["result"] == "NEED_SETUP"
     assert "xiaohongshu" not in state.load().get("session_reuse", {})
     health = state.load()["backend_health"]["xiaohongshu"]["search"]["opencli"]
@@ -277,8 +277,8 @@ def test_bili_reuses_only_site_cookies_through_upstream_writer_and_private_stdin
     from pathlib import Path
     from unittest.mock import Mock
 
-    from agent_reach.channels import bilibili
-    from agent_reach.runtime import session_reuse, tools
+    from autoresearch.channels import bilibili
+    from autoresearch.runtime import session_reuse, tools
     monkeypatch.setattr(session_reuse, '_source_cookies', lambda *a: ([{'name':'SESSDATA','value':'test-secret'}], 'daily'))
     monkeypatch.setattr(tools,'resolve',lambda *a:'/private/bin/bili')
     call=Mock(return_value='')
@@ -295,7 +295,7 @@ def test_bili_reuses_only_site_cookies_through_upstream_writer_and_private_stdin
 
 
 def test_native_bili_subtitles_do_not_require_an_optional_browser_bridge(monkeypatch):
-    from agent_reach.channels import bilibili
+    from autoresearch.channels import bilibili
     monkeypatch.setattr(browser,'connected_contexts',lambda:(_ for _ in()).throw(ReachError('NEED_SETUP','OpenCLI is not installed')))
     monkeypatch.setattr(bilibili,'run_cmd',lambda *a,**k:pytest.fail('started optional browser integration'))
     monkeypatch.setattr(bilibili,'_bili_json',lambda *a:{'subtitle':{'available':True,'text':'Saved native login works'},'video':{'bvid':'BV1Jgf6YvE8e'}})
@@ -304,7 +304,7 @@ def test_native_bili_subtitles_do_not_require_an_optional_browser_bridge(monkeyp
 
 
 def test_node_warning_does_not_hide_upstream_error_and_404_is_not_login():
-    from agent_reach.backends.opencli import _opencli_error
+    from autoresearch.backends.opencli import _opencli_error
     warning='(node:123) Warning: experimental proxy\n'
     error=_opencli_error(warning+'ok: false\nerror:\n  code: UNKNOWN\n  message: HTTP 404 - make sure you are logged in to Instagram\n','login')
     assert error.code=='UPSTREAM_BROKEN'
@@ -315,8 +315,8 @@ def test_node_warning_does_not_hide_upstream_error_and_404_is_not_login():
 def test_xueqiu_syncs_reused_browser_login_only_for_community_actions(monkeypatch):
     from unittest.mock import Mock
 
-    from agent_reach.channels import xueqiu
-    from agent_reach.runtime import session_reuse
+    from autoresearch.channels import xueqiu
+    from autoresearch.runtime import session_reuse
     reuse=Mock()
     sync=Mock()
     monkeypatch.setattr(session_reuse,'prepare',reuse)

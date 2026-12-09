@@ -7,9 +7,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_reach import __version__
-from agent_reach.runtime import tools
-from agent_reach.runtime.result import TIMEOUT, ReachError
+from autoresearch import __version__
+from autoresearch.runtime import tools
+from autoresearch.runtime.result import TIMEOUT, ReachError
 
 
 def _no_proxy(monkeypatch):
@@ -90,7 +90,7 @@ def test_rerunning_pip_setup_preserves_partial_environment(monkeypatch, tmp_path
 
 
 def test_opencli_uses_pristine_compatible_release_without_install_hooks(monkeypatch, tmp_path):
-    from agent_reach.runtime import tools
+    from autoresearch.runtime import tools
     calls=[]
     monkeypatch.setattr(tools,"_npm_cmd",lambda:"npm")
     monkeypatch.setattr(tools,"_run",lambda argv,**kwargs:calls.append(argv) or "")

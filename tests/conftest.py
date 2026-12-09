@@ -9,14 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from agent_reach.config import Config
+from autoresearch.config import Config
 
 
 @pytest.fixture(scope="session")
 def bash_executable() -> str:
     """Return a real GNU Bash, avoiding Windows' WSL launcher stub."""
     candidates: list[Path] = []
-    override = os.environ.get("AGENT_REACH_TEST_BASH")
+    override = os.environ.get("AUTORESEARCH_TEST_BASH")
     if override:
         candidates.append(Path(override))
 
@@ -84,14 +84,14 @@ def isolated_home(tmp_path, monkeypatch):
     monkeypatch.delenv("OPENCLAW_HOME", raising=False)
     monkeypatch.delenv("HERMES_HOME", raising=False)
     # never start the background release check from tests
-    monkeypatch.setenv("AGENT_REACH_NO_UPDATE_CHECK", "1")
+    monkeypatch.setenv("AUTORESEARCH_NO_UPDATE_CHECK", "1")
     # Public-first routing must not turn adapter unit tests into live requests.
     # Network tests supply their own response below this fixture.
     def no_network(*args, **kwargs):
         raise OSError("Unit tests require an explicit mocked HTTP response")
     monkeypatch.setattr(urllib.request, "urlopen", no_network)
 
-    from agent_reach.runtime import bridge, cdp
+    from autoresearch.runtime import bridge, cdp
     monkeypatch.setattr(bridge, "status", lambda: {"ok": True, "daemonVersion": "1.8.7", "profiles": []})
     monkeypatch.setattr(bridge, "launch_spec", lambda: (["node", "daemon.js"], "1.8.7"))
     monkeypatch.setattr(bridge, "start", lambda: None)
@@ -108,7 +108,7 @@ def isolated_home(tmp_path, monkeypatch):
         return original_popen(argv, *args, **kwargs)
     monkeypatch.setattr(subprocess, "Popen", local_commands_only)
 
-    config_dir = home / ".agent-reach"
+    config_dir = home / ".autoresearch"
     monkeypatch.setattr(Config, "CONFIG_DIR", config_dir)
     monkeypatch.setattr(Config, "CONFIG_FILE", config_dir / "config.yaml")
     return home
@@ -117,7 +117,7 @@ def isolated_home(tmp_path, monkeypatch):
 @pytest.fixture(autouse=True)
 def isolated_xueqiu_cookie_jar(monkeypatch):
     """Prevent the module-level Xueqiu session from leaking between tests."""
-    from agent_reach.channels import xueqiu
+    from autoresearch.channels import xueqiu
 
     xueqiu._cookie_jar.clear()
     monkeypatch.setattr(xueqiu, "_cookies_initialized", False)

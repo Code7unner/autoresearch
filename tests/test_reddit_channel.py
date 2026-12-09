@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from agent_reach.channels.reddit import RedditChannel
+from autoresearch.channels.reddit import RedditChannel
 
 
 def test_can_handle_matches_reddit_hosts():
@@ -27,7 +27,7 @@ def test_can_handle_rejects_non_reddit():
 
 
 def test_unconfigured_browser_is_prepared_without_assuming_login(monkeypatch):
-    from agent_reach.runtime import browser, session_reuse
+    from autoresearch.runtime import browser, session_reuse
     launch = Mock()
     monkeypatch.setattr(browser, "ensure_running", launch)
     monkeypatch.setattr(browser, "connected_contexts", lambda: [])
@@ -38,9 +38,9 @@ def test_unconfigured_browser_is_prepared_without_assuming_login(monkeypatch):
 
 
 def test_actual_login_error_is_reported_as_need_login(monkeypatch):
-    from agent_reach.channels import reddit
-    from agent_reach.runtime.dispatch import run_action
-    from agent_reach.runtime.result import NEED_LOGIN, ReachError
+    from autoresearch.channels import reddit
+    from autoresearch.runtime.dispatch import run_action
+    from autoresearch.runtime.result import NEED_LOGIN, ReachError
     request = Mock(side_effect=ReachError(NEED_LOGIN, "Login wall on the selected browser path"))
     monkeypatch.setattr(reddit, "opencli_call", request)
     result = run_action(RedditChannel(), "search", {"query": "DeepSeek"}, only_backend="opencli")
@@ -49,7 +49,7 @@ def test_actual_login_error_is_reported_as_need_login(monkeypatch):
 
 
 def test_bare_403_is_not_classified_as_login():
-    from agent_reach.backends.opencli import _opencli_error
+    from autoresearch.backends.opencli import _opencli_error
     assert _opencli_error("HTTP 403 Forbidden", "").code != "NEED_LOGIN"
 
 
@@ -57,7 +57,7 @@ def test_bare_403_is_not_classified_as_login():
 def test_read_url_defaults_to_public_web_and_preserves_explicit_browser(monkeypatch, capsys, backend, expected):
     import json
 
-    from agent_reach.runtime import cli
+    from autoresearch.runtime import cli
     def run(ch, action, params, **kwargs):
         return {"ok": True, "channel": ch.name, "items": [], "error": None}
     monkeypatch.setattr(cli, "run_action", run)

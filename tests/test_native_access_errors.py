@@ -4,10 +4,10 @@ import urllib.error
 
 import pytest
 
-from agent_reach.channels import github, xueqiu, youtube
-from agent_reach.runtime.dispatch import run_action
-from agent_reach.runtime.result import ReachError, classify
-from agent_reach.runtime.run import CommandFailed
+from autoresearch.channels import github, xueqiu, youtube
+from autoresearch.runtime.dispatch import run_action
+from autoresearch.runtime.result import ReachError, classify
+from autoresearch.runtime.run import CommandFailed
 
 
 def test_missing_gh_auth_falls_back_to_public_api_without_login(monkeypatch):
@@ -67,8 +67,8 @@ def test_youtube_bot_challenge_does_not_instruct_a_login(monkeypatch):
 
 
 def test_bilibili_subtitles_without_login_ask_for_login(monkeypatch, tmp_path):
-    from agent_reach.channels import bilibili
-    from agent_reach.runtime import sessions
+    from autoresearch.channels import bilibili
+    from autoresearch.runtime import sessions
     monkeypatch.setattr(sessions, "sessions_root", lambda: tmp_path)
     monkeypatch.setattr(bilibili, "_reuse_subtitle_login", lambda timeout: None)
     monkeypatch.setattr(bilibili, "_bvid", lambda target, timeout: "BV1")
@@ -93,8 +93,8 @@ def test_bilibili_subtitles_without_login_ask_for_login(monkeypatch, tmp_path):
     (None, "UPSTREAM_BROKEN"),  # unreadable cookies are no proof of a logout
 ])
 def test_opencli_failure_without_the_site_login_cookie_asks_for_login(monkeypatch, jar, code):
-    from agent_reach.channels import _opencli_site, linkedin
-    from agent_reach.runtime import browser, cdp
+    from autoresearch.channels import _opencli_site, linkedin
+    from autoresearch.runtime import browser, cdp
     def broken(*a, **k):
         raise ReachError("UPSTREAM_BROKEN", "OpenCLI: Error: Text not found: Jobs")
     monkeypatch.setattr(_opencli_site, "opencli_call", broken)
@@ -111,8 +111,8 @@ def test_opencli_failure_without_the_site_login_cookie_asks_for_login(monkeypatc
     (None, "UPSTREAM_BROKEN"),
 ])
 def test_instagram_failure_without_a_session_cookie_asks_for_login(monkeypatch, jar, code):
-    from agent_reach.channels import _opencli_site, instagram
-    from agent_reach.runtime import browser, cdp
+    from autoresearch.channels import _opencli_site, instagram
+    from autoresearch.runtime import browser, cdp
     def broken(*a, **k):
         raise ReachError("UPSTREAM_BROKEN", "Error: HTTP 404 - make sure you are logged in to Instagram")
     monkeypatch.setattr(_opencli_site, "opencli_call", broken)

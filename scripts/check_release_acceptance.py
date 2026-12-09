@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def source_digest(root: Path = ROOT) -> str:
     digest = hashlib.sha256()
-    paths = sorted((root / "agent_reach").rglob("*.py"))
+    paths = sorted((root / "autoresearch").rglob("*.py"))
     paths += [root / "pyproject.toml", root / "constraints.txt"]
     for path in paths:
         if "api" in path.relative_to(root).parts:
@@ -72,7 +72,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", nargs="?", default=".github/release-acceptance.json")
     args = parser.parse_args()
-    from agent_reach.runtime.cli import unified_channels
+    from autoresearch.runtime.cli import unified_channels
     required = {(channel.name, action.name) for channel in unified_channels() for action in channel.actions}
     try:
         data = json.loads(Path(args.manifest).read_text("utf-8"))

@@ -2,7 +2,7 @@
 
 import pytest
 
-from agent_reach.config import Config, ConfigError
+from autoresearch.config import Config, ConfigError
 
 
 @pytest.mark.parametrize("payload", ["[]", "false", "0", "''"])
