@@ -638,13 +638,12 @@ def test_uninstall_closes_the_browser_instead_of_refusing(env):
 
 
 def test_skill_lists_every_channel_and_has_no_placeholders(env):
-    for lang in ("zh", "en"):
-        text = manage.render_skill(lang)
-        assert "{{" not in text
-        for ch in env["chans"]:
-            assert f"| {ch.name} |" in text
-        assert "autoresearch MCP" in text
-        assert "references/*.md" in text
+    text = manage.render_skill()
+    assert "{{" not in text
+    for ch in env["chans"]:
+        assert f"| {ch.name} |" in text
+    assert "autoresearch MCP" in text
+    assert "references/*.md" in text
 
 
 def _seed_our_copy(path):

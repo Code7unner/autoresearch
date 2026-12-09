@@ -417,27 +417,16 @@ def skill_dir() -> Path:
     return home_dir() / ".agents" / "skills" / SKILL_NAME
 
 
-def _skill_lang() -> str:
-    # The first variable that is set decides, so AUTORESEARCH_LANG overrides the locale
-    # in both directions; anything other than Chinese gets the English skill.
-    for var in ("AUTORESEARCH_LANG", "LC_ALL", "LC_MESSAGES", "LANG"):
-        v = os.environ.get(var, "").strip().lower()
-        if v:
-            return "zh" if v.startswith("zh") else "en"
-    return "en"
-
-
-def render_skill(lang: Optional[str] = None) -> str:
+def render_skill() -> str:
     from importlib.resources import files
 
-    lang = lang or _skill_lang()
-    template = files("autoresearch").joinpath("skill").joinpath("SKILL_en.md" if lang == "en" else "SKILL.md").read_text("utf-8")
+    template = files("autoresearch").joinpath("skill").joinpath("SKILL.md").read_text("utf-8")
     labels = {"default": "default", "optional": "optional", "experimental": "experimental"}
     rows = ["| channel | level | actions | login |", "|---|---|---|---|"]
     for ch in _channels():
         login = f"`autoresearch login {ch.name}`" if _has_login(ch) else "-"
         if ch.name == "reddit":
-            login = "浏览器路径按需" if lang == "zh" else "Browser path only, if required"
+            login = "Browser path only, if required"
         rows.append(f"| {ch.name} | {labels[ch.level]} | {', '.join(a.name for a in ch.actions)} | {login} |")
     return template.replace("{{CHANNEL_TABLE}}", "\n".join(rows)).replace("{{VERSION}}", __version__)
 

@@ -11,7 +11,7 @@
 The `autoresearch research "<question>"` command. Read the locked design first:
 **`docs/design/research-command.md`** — it defines scope, output schema, and non-goals.
 Also read `CLAUDE.md` (authoritative project rules) and skim `autoresearch/research.py`,
-`autoresearch/runtime/dispatch.py`, `autoresearch/channels/` and `autoresearch/skill/SKILL_en.md`.
+`autoresearch/runtime/dispatch.py`, `autoresearch/channels/` and `autoresearch/skill/SKILL.md`.
 Since 2.0.0 a "channel adapter" is a channel's `search` action (query + limit) and the eval
 feeds recorded v2 items (`title/url/text/published_at`) to `run_research` as runners.
 
