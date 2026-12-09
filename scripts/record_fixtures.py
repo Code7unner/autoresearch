@@ -44,12 +44,13 @@ def main():
         qid, query = q["id"], q["query"]
         for channel, run in runners.items():
             env = run(query, limit, 45.0)
-            if env.get("ok"):
-                items = [{**item, "raw": None} for item in env.get("items") or []]
-                status = f"{len(items)} items via {env.get('backend')}"
-            else:
-                items = []
-                status = f"ERROR {(env.get('error') or {}).get('code')}: {(env.get('error') or {}).get('message')}"
+            if not env.get("ok"):
+                err = env.get("error") or {}
+                # Keep the existing fixture: a transient failure is not real coverage.
+                print(f"  {qid:16} {channel:16} -> ERROR {err.get('code')}: {err.get('message')} (fixture kept)")
+                continue
+            items = [{**item, "raw": None} for item in env.get("items") or []]
+            status = f"{len(items)} items via {env.get('backend')}"
             outdir = os.path.join(_FIXTURES, channel)
             os.makedirs(outdir, exist_ok=True)
             with open(os.path.join(outdir, f"{qid}.json"), "w", encoding="utf-8") as fh:
