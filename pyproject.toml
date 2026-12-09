@@ -5,7 +5,7 @@ description = "Internet access and multi-source research for AI agents: one CLI 
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
-authors = [{name = "Code7unner"}, {name = "Neo Reid (Agent Reach)"}]
+authors = [{name = "Code7unner"}, {name = "Neo Reid"}]
 keywords = [
     "ai-agent", "llm-tools", "agent-infrastructure",
     "web-reader", "web-scraper", "search",

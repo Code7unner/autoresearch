@@ -45,7 +45,7 @@ ALL_CHANNELS: List[Channel] = [
     WebChannel(),
 ]
 
-# autoresearch channels (not in upstream Agent Reach). Kept in their own list so
+# autoresearch channels (not in upstream). Kept in their own list so
 # upstream syncs touch as little of this file as possible.
 ALL_CHANNELS += [
     HackerNewsChannel(),

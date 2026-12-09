@@ -239,7 +239,7 @@ def require_boss_cdp():
     return browser.CDP_URL
 
 
-# autoresearch channels (not in upstream Agent Reach); kept at the end of the file so
+# autoresearch channels (not in upstream); kept at the end of the file so
 # upstream syncs rarely conflict here.
 _PUBLIC_ACCESS.update({
     'hackernews': 'Public Algolia HN API: search stories, read a story with its comment tree. No login.',
