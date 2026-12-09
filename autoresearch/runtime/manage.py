@@ -663,7 +663,7 @@ def _skill_uninstall_targets() -> List[Path]:
 
 #: 1.x config keys and CLI tools that show which channels the user relied on.
 _LEGACY_KEYS = {"twitter_auth_token": "twitter", "twitter_ct0": "twitter", "xueqiu_cookie": "xueqiu",
-                "xhs_cookie": "xiaohongshu", "bilibili_sessdata": "bilibili", "bilibili_csrf": "bilibili"}
+                "xhs_cookie": "xiaohongshu"}
 _LEGACY_COMMANDS = {"twitter": "twitter", "xhs": "xiaohongshu", "opencli": "xiaohongshu", "rdt": "reddit",
                     "bili": "bilibili", "boss": "boss"}
 #: 1.x channels that 2.0 no longer has; the report says what replaces them.
