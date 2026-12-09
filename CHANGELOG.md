@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-## [2.0.0] - 2026-12-09
+## [2.0.0] - 2026-12-10
 
 autoresearch now runs on the Agent Reach v2 runtime (upstream 1.6.1). This is a breaking
 release: the CLI, the output format and the install method all changed. Upgrade with the
