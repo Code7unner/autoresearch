@@ -51,6 +51,7 @@ For agents:
   autoresearch channels                    list channels, actions, params
   autoresearch <channel> <action> [args]   e.g. autoresearch bilibili search python
   autoresearch read <url>                  read a link with the matching channel
+  autoresearch research <query> [--channels a,b] [--limit N]   search many channels at once
   Search/read try declared public web routes first; --backend selects a site tool
   --backend public-web                  public access only; no browser fallback
 
@@ -227,6 +228,7 @@ def _cmd_channels(_args: Sequence[str]) -> int:
             "commands": {
                 "read": "autoresearch read <url>  (picks the channel from the URL)",
                 "action": "autoresearch <channel> <action> [args] [--timeout SECONDS]",
+                "research": "autoresearch research <query> [--channels a,b] [--limit N] [--timeout SECONDS]",
             },
             "channels": channels,
         }
@@ -564,6 +566,9 @@ def main(argv: Sequence[str]) -> int:
         return _cmd_check(rest)
     if head == "read":
         return _cmd_read(rest)
+    if head == "research":
+        from autoresearch.research import cmd_research
+        return _emit(cmd_research(rest))
     if head == "login":
         return _cmd_login(rest)
     if head == "logout":
