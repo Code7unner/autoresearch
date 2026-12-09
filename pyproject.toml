@@ -1,6 +1,6 @@
 [project]
 name = "autoresearch"
-version = "2.0.0"
+version = "2.0.1"
 description = "Internet access and multi-source research for AI agents: one CLI with JSON output to search and read the web, GitHub, YouTube, Hacker News, arXiv and more."
 readme = "README.md"
 license = {text = "MIT"}

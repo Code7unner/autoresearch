@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2.0.1] - 2026-12-10
+
+- Everything autoresearch says is now in English: the install report, status and error
+  messages, and the instructions your AI agent reads.
+- Nothing to do on your side; updating is enough.
+
+### Changed
+
+- English install report, setup/doctor/check messages, hints and channel descriptions.
+- One English agent skill: `SKILL.md` replaces the Chinese/English pair, and the
+  `AUTORESEARCH_LANG` locale switch is removed. Reference pages are translated.
+- Chinese text that is matched against site and tool output (error markers, page parsing)
+  is unchanged, as are the Chinese-punctuation prompts used to transcribe Chinese podcasts.
+
 ## [2.0.0] - 2026-12-10
 
 autoresearch now runs on the Agent Reach v2 runtime (upstream 1.6.1). This is a breaking
