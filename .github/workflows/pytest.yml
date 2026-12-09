@@ -110,10 +110,10 @@ jobs:
           cd /tmp && /tmp/smoke/bin/autoresearch channels | /tmp/smoke/bin/python -c "import json, sys; d = json.load(sys.stdin); assert d['ok'] and d['channels'], d; print(f\"channels OK: {len(d['channels'])}\")"
           cd /tmp && /tmp/smoke/bin/python -c "import autoresearch; from importlib.resources import files; assert (files('autoresearch')/'skill'/'SKILL.md').is_file(); print('SKILL.md ships in site-packages OK')"
 
-  # Most users are on 1.5 (installed with pipx). Rehearse the documented
-  # upgrade (docs/install.md, "Upgrade from 1.5") on every OS: the new copy must win on PATH,
+  # autoresearch 1.x was installed with pipx. Rehearse the documented
+  # upgrade (docs/install.md, "Upgrade from 1.x") on every OS: the new copy must win on PATH,
   # keep the old config, explain the upgrade and remove the old pipx copy.
-  upgrade-from-1-5:
+  upgrade-from-1-x:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -137,23 +137,27 @@ jobs:
 
       - uses: astral-sh/setup-uv@v5
 
-      - name: Install 1.5 the way its install guide said (pipx)
+      - name: Install 1.0.2 the way its install guide said (pipx)
+        # 1.0.2's pyproject force-includes files hatchling >= 1.26 rejects as duplicates;
+        # its users built it with an older hatchling, so pin that for the rehearsal.
         run: |
-          git fetch --tags --force https://github.com/Code7unner/autoresearch.git 'refs/tags/v1.5.0:refs/tags/v1.5.0' || true
-          git worktree add ../v15 v1.5.0
+          echo "hatchling<1.26" > "$RUNNER_TEMP/build-constraints.txt"
+          export PIP_CONSTRAINT="$RUNNER_TEMP/build-constraints.txt" UV_BUILD_CONSTRAINT="$RUNNER_TEMP/build-constraints.txt"
+          git fetch --tags --force https://github.com/Code7unner/autoresearch.git 'refs/tags/v1.0.2:refs/tags/v1.0.2' || true
+          git worktree add ../v1x v1.0.2
           python -m pip install --quiet pipx
-          python -m pipx install --python "$(python -c 'import sys;print(sys.executable)')" ../v15
+          python -m pipx install --python "$(python -c 'import sys;print(sys.executable)')" ../v1x
           echo "$(python -m pipx environment --value PIPX_BIN_DIR)" >> "$GITHUB_PATH"
           python - <<'PY'
           from pathlib import Path
           d = Path.home() / ".autoresearch"; d.mkdir(exist_ok=True)
-          (d / "config.yaml").write_text("groq_api_key: test\ntwitter_auth_token: t\n")
+          (d / "config.yaml").write_text("groq_api_key: test\ntwitter_auth_token: t\nexa_api_key: k\n")
           PY
 
-      - name: Old version is 1.5
+      - name: Old version is 1.x
         run: |
           v="$(autoresearch version)"; echo "$v"
-          echo "$v" | grep -q "v1.5"
+          echo "$v" | grep -q "v1.0"
 
       - name: Upgrade as docs/install.md says
         run: |
@@ -172,7 +176,7 @@ jobs:
           assert r["migration"] and r["migration"]["migrated"], r.get("migration")
           assert "twitter" in r["migration"]["suggested_channels"], r["migration"]
           assert r["old_copies"]["removed"] and not r["old_copies"]["failed"], r["old_copies"]
-          assert "1.5" in r["installation_report"]["markdown"]
+          assert "1.x" in r["installation_report"]["markdown"]
           print("upgrade OK:", r["old_copies"])
           PY
           if python -m pipx list --short | grep -q autoresearch; then echo "old pipx copy still registered"; exit 1; fi
