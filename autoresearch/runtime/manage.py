@@ -418,10 +418,12 @@ def skill_dir() -> Path:
 
 
 def _skill_lang() -> str:
+    # The first variable that is set decides, so AUTORESEARCH_LANG overrides the locale
+    # in both directions; anything other than Chinese gets the English skill.
     for var in ("AUTORESEARCH_LANG", "LC_ALL", "LC_MESSAGES", "LANG"):
         v = os.environ.get(var, "").strip().lower()
-        if v.startswith("zh"):
-            return "zh"
+        if v:
+            return "zh" if v.startswith("zh") else "en"
     return "en"
 
 
