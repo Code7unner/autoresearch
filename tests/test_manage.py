@@ -642,8 +642,8 @@ def test_skill_lists_every_channel_and_has_no_placeholders(env):
     assert "{{" not in text
     for ch in env["chans"]:
         assert f"| {ch.name} |" in text
-    assert "autoresearch MCP" in text
-    assert "references/*.md" in text
+    assert "MCP" not in text, "there is no autoresearch MCP server to send agents to"
+    assert "references/" in text
 
 
 def _seed_our_copy(path):

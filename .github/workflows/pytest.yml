@@ -141,7 +141,7 @@ jobs:
         # its users built it with an older hatchling, so pin that for the rehearsal.
         run: |
           echo "hatchling<1.26" > "$RUNNER_TEMP/build-constraints.txt"
-          export PIP_CONSTRAINT="$RUNNER_TEMP/build-constraints.txt" UV_BUILD_CONSTRAINT="$RUNNER_TEMP/build-constraints.txt"
+          export PIP_CONSTRAINT="$RUNNER_TEMP/build-constraints.txt" PIP_BUILD_CONSTRAINT="$RUNNER_TEMP/build-constraints.txt"
           # Ubuntu runners point pipx at a shared /opt/pipx that current pipx refuses
           # ("Another account can change /opt/pipx/venvs"); use a per-user home, as a user's
           # machine would. Later steps see it too, so the old-copy cleanup is checked there.
@@ -151,7 +151,9 @@ jobs:
           git fetch --tags --force https://github.com/Code7unner/autoresearch.git 'refs/tags/v1.0.2:refs/tags/v1.0.2' || true
           git worktree add ../v1x v1.0.2
           python -m pip install --quiet pipx
-          python -m pipx install --python "$(python -c 'import sys;print(sys.executable)')" ../v1x
+          # 1.0.2's wheel lists some files twice. pip accepts that, uv refuses it, and pipx now
+          # picks uv when it can. Users of 1.x installed through pip, so the rehearsal does too.
+          python -m pipx install --backend pip --python "$(python -c 'import sys;print(sys.executable)')" ../v1x
           echo "$(python -m pipx environment --value PIPX_BIN_DIR)" >> "$GITHUB_PATH"
           python - <<'PY'
           from pathlib import Path
